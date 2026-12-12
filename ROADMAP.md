@@ -18,7 +18,7 @@
 ## 🧱 Epik 1: Fondasi Aplikasi, Auth/RBAC & Pengajuan Dasar *(Foundational — Memblokir Epik 2+)*
 > 🛡️ **Mulai Epik 1–3:** Setiap item **WAJIB** masuk melalui `/feature-spec` (tautkan nomor `(Issue #X)`) dan hanya boleh dicentang `- [x]` setelah lulus `/review`.
 
-- [ ] **E1-S1** *(Blocking Prerequisite)* **[Covers: FR-01, RULE-02]** — Inisialisasi skema database relasional inti, master 6 kategori usia IGRS Indonesia (`SU`, `3+`, `7+`, `13+`, `15+`, `18+`) + indikator konten, serta seeder akun demo per peran.
+- [x] **E1-S1** *(Blocking Prerequisite)* **[Covers: FR-01, RULE-02]** — Inisialisasi skema database relasional inti, master 6 kategori usia IGRS Indonesia (`SU`, `3+`, `7+`, `13+`, `15+`, `18+`) + indikator konten, serta seeder akun demo per peran (Issue #1).
 - [ ] **E1-S2** *(Depends: E1-S1)* **[Covers: FR-02, FR-03, RULE-05]** — Autentikasi (registrasi, login/logout, verifikasi email, reset password), profil akun, dan penegakan *multi-role RBAC* (`Guest, Player, Developer, Evaluator, Administrator` + `System / AI Worker`) di backend API.
 - [ ] **E1-S3** *(Depends: E1-S2)* **[Covers: FR-04, RULE-07, RULE-12]** — Pendaftaran Profil Developer (`/developer/register`) dan Antrean Verifikasi Developer oleh Admin (`/admin/developers`) sebagai gerbang izin submit beserta pencatatan log audit.
 - [ ] **E1-S4** *(Depends: E1-S3)* **[Covers: FR-05, FR-06, RULE-09, RULE-10, RULE-11, RULE-12]** — *3-Step Game Submission Wizard* (`/developer/submissions/[id]/edit`: info game & *changelog*, upload aset privat terotorisasi RBAC, deklarasi konten), simpan *Draft*, *Hard Delete* khusus *Draft*, dan tombol *Submit*.
