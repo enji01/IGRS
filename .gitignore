@@ -1,0 +1,14 @@
+# FORGE: Lindungi kredensial lokal MCP (PAT, DB password, API key) dari commit Git
+.agents/mcp_config.json
+
+# Python AI Service
+ai-service/.venv/
+ai-service/__pycache__/
+ai-service/**/__pycache__/
+ai-service/.pytest_cache/
+ai-service/.env
+.ruff_cache/
+
+# OS & IDE
+.DS_Store
+Thumbs.db

@@ -1,0 +1,29 @@
+{
+  "mcpServers": {
+    "github": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "<YOUR_GITHUB_PAT>"
+      }
+    },
+    "mysql": {
+      "command": "npx",
+      "args": ["-y", "@benborla29/mcp-server-mysql"],
+      "env": {
+        "MYSQL_HOST": "127.0.0.1",
+        "MYSQL_PORT": "3306",
+        "MYSQL_USER": "<YOUR_DB_USER>",
+        "MYSQL_PASS": "<YOUR_DB_PASSWORD>",
+        "MYSQL_DB": "<YOUR_IGRS_DB_NAME>"
+      }
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest"]
+    },
+    "penpot": {
+      "url": "https://design.penpot.app/mcp/stream?userToken=<YOUR_PENPOT_MCP_KEY>"
+    }
+  }
+}

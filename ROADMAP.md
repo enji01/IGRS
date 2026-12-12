@@ -1,0 +1,51 @@
+# DEVELOPMENT ROADMAP — Integrated Game Rating System (IGRS)
+
+> **Kompas Eksekusi & Urutan Kerja**  
+> **Sumber Kebenaran Bisnis, Aktor, Aturan (`RULE-N`), & Fitur Ditunda (`Non-Goals`):** [PRD.md](./PRD.md)  
+> **Sumber Kebenaran Arsitektur Teknis:** [.agents/rules/ARCHITECTURE.md](./.agents/rules/ARCHITECTURE.md)  
+> **Sumber Kebenaran Sistem Visual:** [.agents/rules/DESIGN.md](./.agents/rules/DESIGN.md)
+
+---
+
+## ⚡ Epik 0: Pra-Sprint & Bootstrap Lingkungan
+> ⚡ **Mode Bootstrap:** Item di Epik 0 tidak perlu melalui SOP `/feature-spec`–`/review`. Cukup minta AI mengeksekusinya langsung lalu commit ke `main` sebelum memulai Epik 1.
+
+- [x] **E0-01** `[Manual/Setup]` Eksekusi `ONBOARDING.md` (verifikasi Python 3.8+, PHP/Composer, Node.js, MySQL 8.0, serta konfigurasi MCP/LSP lokal).
+- [x] **E0-02** Inisialisasi kerangka repositori (*Laravel REST API + Next.js Frontend + Python FastAPI AI skeleton*), setup *OpenAPI Spec Exporter* (`docs/api/openapi.json`), serta kalibrasi final `.agents/rules/DESIGN.md` & `design-tokens.css` (*Civic Tech / Regulatory Slate*).
+
+---
+
+## 🧱 Epik 1: Fondasi Aplikasi, Auth/RBAC & Pengajuan Dasar *(Foundational — Memblokir Epik 2+)*
+> 🛡️ **Mulai Epik 1–3:** Setiap item **WAJIB** masuk melalui `/feature-spec` (tautkan nomor `(Issue #X)`) dan hanya boleh dicentang `- [x]` setelah lulus `/review`.
+
+- [ ] **E1-S1** *(Blocking Prerequisite)* **[Covers: FR-01, RULE-02]** — Inisialisasi skema database relasional inti, master 6 kategori usia IGRS Indonesia (`SU`, `3+`, `7+`, `13+`, `15+`, `18+`) + indikator konten, serta seeder akun demo per peran.
+- [ ] **E1-S2** *(Depends: E1-S1)* **[Covers: FR-02, FR-03, RULE-05]** — Autentikasi (registrasi, login/logout, verifikasi email, reset password), profil akun, dan penegakan *multi-role RBAC* (`Guest, Player, Developer, Evaluator, Administrator` + `System / AI Worker`) di backend API.
+- [ ] **E1-S3** *(Depends: E1-S2)* **[Covers: FR-04, RULE-07, RULE-12]** — Pendaftaran Profil Developer (`/developer/register`) dan Antrean Verifikasi Developer oleh Admin (`/admin/developers`) sebagai gerbang izin submit beserta pencatatan log audit.
+- [ ] **E1-S4** *(Depends: E1-S3)* **[Covers: FR-05, FR-06, RULE-09, RULE-10, RULE-11, RULE-12]** — *3-Step Game Submission Wizard* (`/developer/submissions/[id]/edit`: info game & *changelog*, upload aset privat terotorisasi RBAC, deklarasi konten), simpan *Draft*, *Hard Delete* khusus *Draft*, dan tombol *Submit*.
+- **🏁 Checkpoint Demo Epik 1:** Pengguna dapat mendaftar & login sesuai peran, Admin dapat menyetujui profil Developer baru, dan Developer terverifikasi dapat menyimpan *Draft*, mengunggah screenshot/video ke penyimpanan privat, serta menekan *Submit* pengajuan game.
+
+---
+
+## 🛠️ Epik 2: Mesin AI Async, Meja Kerja Evaluator & Tata Kelola Dapur *(Riskiest Path First)*
+- [ ] **E2-S1** *(Depends: E1-S4 — Riskiest Path First)* **[Covers: FR-07, RULE-01, RULE-04, RULE-09, RULE-12]** — Integrasi *Async AI Pre-Rating Pipeline* (`Laravel Queue ➔ Python FastAPI Service`) untuk analisis teks + screenshot, *confidence score*, referensi gambar pemicu, *auto-retry*, dan *fallback* `AI Unavailable`.
+- [ ] **E2-S2** *(Depends: E2-S1)* **[Covers: FR-08, FR-09, RULE-01, RULE-02, RULE-09, RULE-10, RULE-12]** — Antrean Evaluator (`/evaluator/queue`) dan *Unified Split-Screen Review Workbench* (`/evaluator/reviews/[id]`: aset privat, pemutar video manual, bukti AI, *manual assessment* IGRS, keputusan resmi, dan *decision history*).
+- [ ] **E2-S3** `[P]` *(Depends: E2-S2)* **[Covers: FR-10, FR-11, RULE-03, RULE-08, RULE-09, RULE-12]** — Alur `Revision Required` & pengajuan perbaikan Developer, *Game Version Management* (`v1.0 ➔ v2.0`, pemisahan `Minor Patch` vs `Content Update`), serta kontrol status tayang `Unreleased` vs `Released` menjaga `v1.0` tetap tayang saat `v2.0` direview.
+- [ ] **E2-S4** `[P]` *(Depends: E2-S2)* **[Covers: FR-10, FR-12, RULE-09]** — Sistem Notifikasi *In-App* lintas peran (AI selesai, minta revisi, keputusan terbit, laporan masuk) dan halaman *Submission Tracker & AI Result* Developer (`/developer/submissions/[id]` + `/developer` + `/developer/games`).
+- [ ] **E2-S5** `[P]` *(Depends: E1-S2)* **[Covers: FR-03, FR-13, FR-18, RULE-02, RULE-05, RULE-11, RULE-12]** — Panel Admin Tata Kelola: *Admin Dashboard* (`/admin`), *User & Multi-Role Management* (`/admin/users`), *System Settings* IGRS (`/admin/settings`), *Immutable Audit Logs* (`/admin/audit-logs`), dan penegakan *Soft Delete*.
+- **🏁 Checkpoint Demo Epik 2:** Seluruh siklus klasifikasi internal berjalan *end-to-end*: pengajuan diproses AI secara asinkron (atau *fallback* `AI Unavailable`), Evaluator meninjau bukti di *split-screen workbench*, meminta revisi atau menerbitkan klasifikasi resmi IGRS lintas versi, dan seluruh aktivitas tercatat di audit log.
+
+---
+
+## 🚀 Epik 3: Etalase Publik, Ekosistem Komunitas, Hardening & Rilis (`/ship`)
+- [ ] **E3-S1** *(Depends: E2-S3)* **[Covers: FR-14, RULE-02, RULE-03]** — Landing Page (`/`), Katalog Game Publik + *Live Search & Multi-Filter IGRS* (`/games`), halaman Panduan Klasifikasi IGRS (`/rating-guide` + penafian simulasi), dan FAQ (`/about`).
+- [ ] **E3-S2** *(Depends: E3-S1)* **[Covers: FR-15, FR-16, RULE-01, RULE-03, RULE-06]** — Halaman Detail Game Publik (`/games/[slug]`) yang memisahkan *Official Age Classification* + indikator konten dari *Community Rating* 5-aspek, serta Form Rating & Ulasan tertulis (*conflict-of-interest guard* anti-*self-rating* & batas 1 per game).
+- [ ] **E3-S3** `[P]` *(Depends: E3-S2)* **[Covers: FR-17, RULE-01, RULE-06, RULE-11, RULE-12]** — Alur *Community Content Feedback* & *Report Game/Review* (`/games/[slug]/feedback`), Hub Aktivitas Player (`/dashboard`), tinjauan *Content Feedback* di Evaluator (`/evaluator`), dan Antrean Moderasi Laporan di Admin (`/admin/reports`).
+- [ ] **E3-S4** *(Depends: E3-S3)* **[Covers: FR-18, RULE-01, RULE-05, RULE-10, RULE-11]** — Verifikasi *end-to-end*, Audit Keamanan (*RBAC, Private Storage, Soft Delete*), Uji Visual Playwright multi-viewport (`1280×680` & `375×667`), dan kesiapan rilis portofolio (`/ship`).
+- **🏁 Checkpoint Demo Epik 3:** Seluruh platform IGRS (~23 rute terpadu) siap didemokan dan diuji penuh bersama teman-teman dari halaman publik, komunitas, developer, evaluator, hingga administrator.
+
+---
+
+## 🤝 Execution Order & Parallel Strategy
+1. **Fase Blocking (Berurutan Wajib):** Tuntaskan **Epik 0 (`E0-01`–`E0-02`)** dan **Epik 1 (`E1-S1`–`E1-S4`)** secara berurutan agar skema DB, autentikasi multi-role, OpenAPI contract, dan penyimpanan aset privat stabil.
+2. **Riskiest Path First di Epik 2:** Kerjakan **`E2-S1` (Async AI Queue + Python FastAPI)** paling awal di Epik 2 agar risiko integrasi lintas-layanan tervalidasi dini, sebelum melaju ke *Evaluator Workbench* (`E2-S2`).
+3. **Jalur Paralel / Modular (`[P]`):** Setelah `E2-S2` selesai, story bertanda `[P]` (`E2-S3`, `E2-S4`, `E2-S5`, dan `E3-S3`) berdiri di domain modul masing-masing sehingga aman dikerjakan terpisah pada branch fitur terisolasi tanpa konflik skema inti.
