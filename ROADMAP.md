@@ -22,7 +22,9 @@
 - [x] **E1-S2** *(Depends: E1-S1)* **[Covers: FR-02, FR-03, RULE-05]** — Autentikasi (registrasi, login/logout, verifikasi email, reset password), profil akun, dan penegakan *multi-role RBAC* (`Guest, Player, Developer, Evaluator, Administrator` + `System / AI Worker`) di backend API — *(Prasasti: `docs/epics/epic-01-auth-rbac.md`)*.
   - [x] **E1-S2a** Backend Sanctum Auth, Verifikasi Email, Reset Password, Profil API & Multi-Role RBAC (Issue #3)
   - [x] **E1-S2b** Frontend Next.js Auth, Verifikasi Email, Reset Password & Profile UI (Issue #5)
-- [ ] **E1-S3** *(Depends: E1-S2)* **[Covers: FR-04, RULE-07, RULE-12]** — Pendaftaran Profil Developer (`/developer/register`) dan Antrean Verifikasi Developer oleh Admin (`/admin/developers`) sebagai gerbang izin submit beserta pencatatan log audit.
+- [ ] **E1-S3** *(Depends: E1-S2)* **[Covers: FR-04, RULE-07, RULE-12]** — Pendaftaran Profil Developer (`/developer/register`) dan Antrean Verifikasi Developer oleh Admin (`/admin/developers`) sebagai gerbang izin submit beserta pencatatan log audit — *(Prasasti: `docs/epics/epic-01-developer-verification.md`)*.
+  - [x] **E1-S3a** Backend Developer Profile Registration, Admin Verification Queue API, Role Grant & OpenAPI Contract (Issue #7)
+  - [ ] **E1-S3b** Frontend Next.js `/developer/register`, `/admin/developers` UI & BFF Route Handlers *(Backlog)*
 - [ ] **E1-S4** *(Depends: E1-S3)* **[Covers: FR-05, FR-06, RULE-09, RULE-10, RULE-11, RULE-12]** — *3-Step Game Submission Wizard* (`/developer/submissions/[id]/edit`: info game & *changelog*, upload aset privat terotorisasi RBAC, deklarasi konten), simpan *Draft*, *Hard Delete* khusus *Draft*, dan tombol *Submit*.
 - **🏁 Checkpoint Demo Epik 1:** Pengguna dapat mendaftar & login sesuai peran, Admin dapat menyetujui profil Developer baru, dan Developer terverifikasi dapat menyimpan *Draft*, mengunggah screenshot/video ke penyimpanan privat, serta menekan *Submit* pengajuan game.
 
