@@ -11,6 +11,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * Developer studio verification profile.
+ *
+ * Note: `verified_by` records the last reviewing Administrator on both `verified` and `rejected` decisions.
+ *
+ * @use HasFactory<DeveloperProfileFactory>
+ */
 #[Fillable([
     'studio_name',
     'country',

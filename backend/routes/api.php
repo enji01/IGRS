@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\AdminDeveloperVerificationController;
 use App\Http\Controllers\Api\V1\Admin\AdminUserController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
 use App\Http\Controllers\Api\V1\Auth\VerificationController;
+use App\Http\Controllers\Api\V1\Developer\DeveloperProfileController;
 use App\Http\Controllers\Api\V1\Profile\ProfileController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Route;
@@ -60,6 +62,30 @@ Route::prefix('v1')->group(function (): void {
 
             Route::put('/password', [ProfileController::class, 'updatePassword'])
                 ->name('api.v1.profile.password.update');
+        });
+
+    Route::prefix('developer/profile')
+        ->middleware(['auth:sanctum', 'active_verified', 'throttle:api-authenticated'])
+        ->group(function (): void {
+            Route::get('/', [DeveloperProfileController::class, 'show'])
+                ->name('api.v1.developer.profile.show');
+
+            Route::post('/', [DeveloperProfileController::class, 'store'])
+                ->name('api.v1.developer.profile.store');
+
+            Route::patch('/', [DeveloperProfileController::class, 'update'])
+                ->name('api.v1.developer.profile.update');
+        });
+
+    Route::prefix('admin/developers')
+        ->middleware(['auth:sanctum', 'active_verified', 'role:admin', 'throttle:api-authenticated'])
+        ->group(function (): void {
+            Route::get('/', [AdminDeveloperVerificationController::class, 'index'])
+                ->name('api.v1.admin.developers.index');
+
+            Route::patch('/{developerProfile}/verification', [AdminDeveloperVerificationController::class, 'verify'])
+                ->whereNumber('developerProfile')
+                ->name('api.v1.admin.developers.verify');
         });
 
     Route::prefix('admin/users')

@@ -61,6 +61,9 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(5)->by('reset|'.$email.'|'.$request->ip());
         });
+
+        RateLimiter::for('api-authenticated', fn (Request $request): Limit => Limit::perMinute(60)
+            ->by('api-auth|'.($request->user()?->getKey() ?? $request->ip())));
     }
 
     private function configureNotificationUrls(): void
@@ -198,6 +201,50 @@ class AppServiceProvider extends ServiceProvider
                             ->setDescription('Suspended accounts cannot reset passwords (ACCOUNT_SUSPENDED).')
                             ->setContent('application/json', $errorSchema),
                     );
+                }
+
+                if ($routeName === 'api.v1.developer.profile.store' && is_array($operation->responses)) {
+                    foreach ($operation->responses as $response) {
+                        if ($response instanceof OpenApiResponse && (int) $response->code === 200) {
+                            $response
+                                ->setCode(201)
+                                ->setDescription('Developer studio profile registered with initial pending status.');
+                        }
+                    }
+
+                    $operation->addResponse(
+                        OpenApiResponse::make(409)
+                            ->setDescription('Developer profile already exists for this account (DEVELOPER_PROFILE_ALREADY_EXISTS).')
+                            ->setContent('application/json', $errorSchema),
+                    );
+                }
+
+                if (in_array($routeName, ['api.v1.developer.profile.show', 'api.v1.developer.profile.update'], true)) {
+                    $operation
+                        ->addResponse(
+                            OpenApiResponse::make(404)
+                                ->setDescription('Developer profile has not been registered yet (DEVELOPER_PROFILE_NOT_FOUND).')
+                                ->setContent('application/json', $errorSchema),
+                        )
+                        ->addResponse(
+                            OpenApiResponse::make(409)
+                                ->setDescription('Developer profile is archived (DEVELOPER_PROFILE_ARCHIVED) or locked while pending verification (DEVELOPER_PROFILE_LOCKED).')
+                                ->setContent('application/json', $errorSchema),
+                        );
+                }
+
+                if ($routeName === 'api.v1.admin.developers.verify') {
+                    $operation
+                        ->addResponse(
+                            OpenApiResponse::make(404)
+                                ->setDescription('Developer profile record not found.')
+                                ->setContent('application/json', $errorSchema),
+                        )
+                        ->addResponse(
+                            OpenApiResponse::make(409)
+                                ->setDescription('Non-pending state transition, suspended target account, or deleted target user.')
+                                ->setContent('application/json', $errorSchema),
+                        );
                 }
 
                 if (in_array('auth:sanctum', $middleware, true)) {
