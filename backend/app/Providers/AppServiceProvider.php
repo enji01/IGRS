@@ -2,7 +2,28 @@
 
 namespace App\Providers;
 
+use Dedoc\Scramble\Scramble;
+use Dedoc\Scramble\Support\Generator\Contact;
+use Dedoc\Scramble\Support\Generator\License;
+use Dedoc\Scramble\Support\Generator\OpenApi;
+use Dedoc\Scramble\Support\Generator\Operation;
+use Dedoc\Scramble\Support\Generator\Parameter;
+use Dedoc\Scramble\Support\Generator\Response as OpenApiResponse;
+use Dedoc\Scramble\Support\Generator\Schema;
+use Dedoc\Scramble\Support\Generator\SecurityRequirement;
+use Dedoc\Scramble\Support\Generator\SecurityScheme;
+use Dedoc\Scramble\Support\Generator\Types\IntegerType;
+use Dedoc\Scramble\Support\Generator\Types\ObjectType;
+use Dedoc\Scramble\Support\Generator\Types\StringType;
+use Dedoc\Scramble\Support\RouteInfo;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -19,6 +40,187 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        $this->configureRateLimiters();
+        $this->configureNotificationUrls();
+        $this->configureOpenApi();
+    }
+
+    private function configureRateLimiters(): void
+    {
+        RateLimiter::for('auth-public', fn (Request $request): Limit => Limit::perMinute(5)
+            ->by('public|'.$request->ip()));
+
+        RateLimiter::for('auth-login', function (Request $request): Limit {
+            $email = Str::lower(trim((string) $request->input('email', '')));
+
+            return Limit::perMinute(5)->by('login|'.$email.'|'.$request->ip());
+        });
+
+        RateLimiter::for('auth-reset', function (Request $request): Limit {
+            $email = Str::lower(trim((string) $request->input('email', '')));
+
+            return Limit::perMinute(5)->by('reset|'.$email.'|'.$request->ip());
+        });
+    }
+
+    private function configureNotificationUrls(): void
+    {
+        VerifyEmail::createUrlUsing(function (object $notifiable): string {
+            $hash = sha1($notifiable->getEmailForVerification());
+            $relativeSignedUrl = URL::temporarySignedRoute(
+                'api.v1.auth.verify-email',
+                now()->addMinutes((int) config('auth.verification.expire', 60)),
+                [
+                    'id' => $notifiable->getKey(),
+                    'hash' => $hash,
+                ],
+                absolute: false,
+            );
+
+            $query = parse_url($relativeSignedUrl, PHP_URL_QUERY);
+            $frontendBase = rtrim((string) config('app.frontend_url'), '/');
+
+            return sprintf(
+                '%s/verify-email?id=%s&hash=%s&%s',
+                $frontendBase,
+                urlencode((string) $notifiable->getKey()),
+                urlencode($hash),
+                (string) $query,
+            );
+        });
+
+        ResetPassword::createUrlUsing(function (object $notifiable, string $token): string {
+            $frontendBase = rtrim((string) config('app.frontend_url'), '/');
+
+            return sprintf(
+                '%s/reset-password?%s',
+                $frontendBase,
+                http_build_query([
+                    'token' => $token,
+                    'email' => $notifiable->getEmailForPasswordReset(),
+                ]),
+            );
+        });
+    }
+
+    private function configureOpenApi(): void
+    {
+        Scramble::configure()
+            ->withDocumentTransformers(function (OpenApi $openApi): void {
+                $openApi->info
+                    ->setContact(new Contact(
+                        name: 'IGRS Engineering Team',
+                        email: 'igrs-support@example.com',
+                    ))
+                    ->setLicense(new License(
+                        name: 'MIT',
+                        identifier: 'MIT',
+                    ));
+
+                $openApi->components->addSecurityScheme(
+                    'BearerAuth',
+                    SecurityScheme::http('bearer', 'Sanctum')
+                        ->as('BearerAuth')
+                        ->setDescription('Laravel Sanctum Bearer Token authentication.'),
+                );
+            })
+            ->withOperationTransformers(function (Operation $operation, RouteInfo $routeInfo): void {
+                $routeName = $routeInfo->route->getName();
+
+                if ($routeName === 'api.v1.health') {
+                    $operation
+                        ->summary('Health check endpoint')
+                        ->description('Verify IGRS REST API availability and operational service readiness.');
+
+                    return;
+                }
+
+                $middleware = $routeInfo->route->gatherMiddleware();
+
+                $errorSchema = Schema::fromType(
+                    (new ObjectType)
+                        ->addProperty('message', new StringType)
+                        ->addProperty('code', new StringType)
+                        ->setRequired(['message']),
+                );
+
+                if ($routeName === 'api.v1.auth.register' && is_array($operation->responses)) {
+                    foreach ($operation->responses as $response) {
+                        if ($response instanceof OpenApiResponse && (int) $response->code === 200) {
+                            $response
+                                ->setCode(201)
+                                ->setDescription('Player account registered. Verification link sent via email.');
+                        }
+                    }
+                }
+
+                if ($routeName === 'api.v1.auth.login') {
+                    $operation
+                        ->addResponse(
+                            OpenApiResponse::make(401)
+                                ->setDescription('Invalid email or password.')
+                                ->setContent('application/json', $errorSchema),
+                        )
+                        ->addResponse(
+                            OpenApiResponse::make(403)
+                                ->setDescription('Account suspended (ACCOUNT_SUSPENDED) or email not verified (EMAIL_NOT_VERIFIED).')
+                                ->setContent('application/json', $errorSchema),
+                        );
+                }
+
+                if ($routeName === 'api.v1.auth.verify-email') {
+                    $operation
+                        ->addParameters([
+                            Parameter::make('expires', 'query')
+                                ->required(true)
+                                ->setSchema(Schema::fromType(new IntegerType))
+                                ->description('Unix timestamp expiration for the relative signed verification URL.'),
+                            Parameter::make('signature', 'query')
+                                ->required(true)
+                                ->setSchema(Schema::fromType(new StringType))
+                                ->description('HMAC signature validating the verification URL parameters.'),
+                        ])
+                        ->addResponse(
+                            OpenApiResponse::make(403)
+                                ->setDescription('Invalid/expired signature, mismatched hash, or suspended account.')
+                                ->setContent('application/json', $errorSchema),
+                        )
+                        ->addResponse(
+                            OpenApiResponse::make(404)
+                                ->setDescription('Target user record not found.')
+                                ->setContent('application/json', $errorSchema),
+                        );
+                }
+
+                if ($routeName === 'api.v1.auth.password.reset') {
+                    $operation->addResponse(
+                        OpenApiResponse::make(403)
+                            ->setDescription('Suspended accounts cannot reset passwords (ACCOUNT_SUSPENDED).')
+                            ->setContent('application/json', $errorSchema),
+                    );
+                }
+
+                if (in_array('auth:sanctum', $middleware, true)) {
+                    $operation->addSecurity(new SecurityRequirement(['BearerAuth' => []]));
+
+                    $operation->addResponse(
+                        OpenApiResponse::make(401)
+                            ->setDescription('Unauthenticated or revoked Sanctum Bearer token.')
+                            ->setContent('application/json', $errorSchema),
+                    );
+                }
+
+                $hasRbacOrVerified = collect($middleware)->contains(
+                    fn (string $item): bool => $item === 'active_verified' || str_starts_with($item, 'role:'),
+                );
+
+                if ($hasRbacOrVerified) {
+                    $operation->addResponse(
+                        OpenApiResponse::make(403)
+                            ->setDescription('Forbidden due to suspended account, unverified email, or insufficient role permissions.')
+                            ->setContent('application/json', $errorSchema),
+                    );
+                }
+            });
     }
 }
