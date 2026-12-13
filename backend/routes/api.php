@@ -1,5 +1,10 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\AdminUserController;
+use App\Http\Controllers\Api\V1\Auth\AuthController;
+use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
+use App\Http\Controllers\Api\V1\Auth\VerificationController;
+use App\Http\Controllers\Api\V1\Profile\ProfileController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Route;
 
@@ -10,4 +15,65 @@ Route::prefix('v1')->group(function (): void {
             'service' => 'igrs-api',
         ]);
     })->name('api.v1.health');
+
+    Route::prefix('auth')->group(function (): void {
+        Route::post('/register', [AuthController::class, 'register'])
+            ->middleware('throttle:auth-public')
+            ->name('api.v1.auth.register');
+
+        Route::post('/login', [AuthController::class, 'login'])
+            ->middleware('throttle:auth-login')
+            ->name('api.v1.auth.login');
+
+        Route::get('/verify-email/{id}/{hash}', [VerificationController::class, 'verify'])
+            ->middleware(['signed:relative', 'throttle:auth-public'])
+            ->whereNumber('id')
+            ->name('api.v1.auth.verify-email');
+
+        Route::post('/email/verification-notification', [VerificationController::class, 'resend'])
+            ->middleware('throttle:auth-public')
+            ->name('api.v1.auth.verification.send');
+
+        Route::post('/forgot-password', [PasswordResetController::class, 'forgotPassword'])
+            ->middleware('throttle:auth-public')
+            ->name('api.v1.auth.password.email');
+
+        Route::post('/reset-password', [PasswordResetController::class, 'resetPassword'])
+            ->middleware('throttle:auth-reset')
+            ->name('api.v1.auth.password.reset');
+
+        Route::middleware('auth:sanctum')->group(function (): void {
+            Route::post('/logout', [AuthController::class, 'logout'])
+                ->name('api.v1.auth.logout');
+
+            Route::get('/me', [AuthController::class, 'me'])
+                ->middleware('active_verified')
+                ->name('api.v1.auth.me');
+        });
+    });
+
+    Route::prefix('profile')
+        ->middleware(['auth:sanctum', 'active_verified'])
+        ->group(function (): void {
+            Route::patch('/', [ProfileController::class, 'update'])
+                ->name('api.v1.profile.update');
+
+            Route::put('/password', [ProfileController::class, 'updatePassword'])
+                ->name('api.v1.profile.password.update');
+        });
+
+    Route::prefix('admin/users')
+        ->middleware(['auth:sanctum', 'active_verified', 'role:admin'])
+        ->group(function (): void {
+            Route::get('/', [AdminUserController::class, 'index'])
+                ->name('api.v1.admin.users.index');
+
+            Route::patch('/{user}/roles', [AdminUserController::class, 'updateRoles'])
+                ->whereNumber('user')
+                ->name('api.v1.admin.users.roles.update');
+
+            Route::patch('/{user}/status', [AdminUserController::class, 'updateStatus'])
+                ->whereNumber('user')
+                ->name('api.v1.admin.users.status.update');
+        });
 });
