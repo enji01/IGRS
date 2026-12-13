@@ -1,7 +1,7 @@
 ---
 epic_name: "Auth, Profil Akun & Multi-Role RBAC (E1-S2)"
 created_at: "2026-12-12"
-status: "IN_PROGRESS"
+status: "COMPLETED"
 milestone: "Epik 1: Fondasi Aplikasi, Auth/RBAC & Pengajuan Dasar"
 ---
 
@@ -20,7 +20,7 @@ Platform IGRS membutuhkan fondasi autentikasi yang aman serta pemisahan hak akse
 
 ## 3. Master Checklist Pelaksanaan
 - [x] **Fase 1 (`E1-S2a`):** Backend Sanctum Auth, Verifikasi Email, Reset Password, Profil API, Multi-Role RBAC & OpenAPI Contract (Target Modul: `backend/`, `docs/api/openapi.json`) — Status: Selesai (Issue #3)
-- [ ] **Fase 2 (`E1-S2b`):** Frontend Next.js Auth, Verifikasi Email, Reset Password & Profile UI (Target Modul: `frontend/`) — Status: Backlog
+- [x] **Fase 2 (`E1-S2b`):** Frontend Next.js Auth, Verifikasi Email, Reset Password & Profile UI (Target Modul: `frontend/`) — Status: Selesai (Issue #5)
 
 ## 4. Log Perjalanan, Utang Teknis, & Keputusan Penting
 - **2026-12-12:** Split-Story disepakati di `/feature-spec E1-S2`: `E1-S2a` (Backend API & OpenAPI Contract) dieksekusi lebih dahulu agar `E1-S2b` (Frontend UI) langsung mengonsumsi kontrak `docs/api/openapi.json` nyata.
@@ -32,3 +32,8 @@ Platform IGRS membutuhkan fondasi autentikasi yang aman serta pemisahan hak akse
   - Seluruh 13 endpoint Sanctum Auth, Verifikasi Email (`signed:relative`), Reset Password, Profil (`max:255` URL selaras `VARCHAR(255)`), dan RBAC Admin (`lockForUpdate()` actor + target + active admins) telah teruji (`39 passed`, `327 assertions`, Pint `passed`).
   - Kontrak `docs/api/openapi.json` telah sinkron (`201` register, query `expires` & `signature` wajib pada verify-email, respons error `401`/`403`/`404`, `api_linter.py` `95.5/100.0`, `0 Breaking Changes`).
   - Catatan untuk `E1-S2b`: Next.js wajib meneruskan `expires` & `signature` utuh ke endpoint verifikasi, menerapkan `referrerPolicy="no-referrer"` + avatar fallback untuk URL `profile_picture`, serta menangani error envelope `{message, code?, errors?}`.
+- **2026-12-13 (`/feature-spec E1-S2b` — Issue #5 Diterbitkan):**
+  - Mengunci arsitektur Next.js BFF `HttpOnly; SameSite=Lax` cookie (`igrs_auth_token`), codegen TypeScript `openapi-typescript`, validasi klien `zod`, sanitasi *anti-open-redirect* (`?redirect=`), serta render `<img referrerPolicy="no-referrer">` dengan validasi `http/https max:255`.
+- **2026-12-14 (Handoff Fase 2 `E1-S2b` — Issue #5 Lulus `/review`, Epik `COMPLETED`):**
+  - Seluruh 6 rute auth/profil + `/dashboard`, 11 BFF Route Handlers, dan cookie `HttpOnly` lolos `finish_lint.py` (`0 blocker/warn`), `tsc --noEmit`, `eslint`, `vitest` (`19 passed`), `next build`, serta Playwright E2E (`1280x680` & `375x667`, `2 passed`), termasuk perbaikan *Adversarial Review* (`brand-hover`, `font-mono`, guard IPv6 `fc`/`fd`, `TRUST_PROXY` opt-in, `429` safe `session-clear`, dan error alert `LogoutButton`).
+  - Kedua fase (`E1-S2a` & `E1-S2b`) kini tuntas 100%, sehingga induk `E1-S2` di `ROADMAP.md` resmi disahkan `[x]` (`COMPLETED`). Siap berlanjut ke `E1-S3` (Pendaftaran & Verifikasi Developer).

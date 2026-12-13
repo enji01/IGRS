@@ -9,14 +9,25 @@
   --color-ink-secondary: var(--ink-secondary);
   --color-ink-muted: var(--ink-muted);
   --color-brand: var(--brand-primary);
+  --color-brand-primary: var(--brand-primary);
   --color-brand-hover: var(--brand-hover);
   --color-border-default: var(--border-default);
   --color-state-success: var(--state-success);
+  --color-state-success-bg: var(--state-success-bg);
   --color-state-info: var(--state-info);
+  --color-state-info-bg: var(--state-info-bg);
   --color-state-warning: var(--state-warning);
+  --color-state-warning-bg: var(--state-warning-bg);
   --color-state-danger: var(--state-danger);
+  --color-state-danger-bg: var(--state-danger-bg);
   --font-sans: var(--font-sans-igrs);
   --font-mono: var(--font-mono-igrs);
+  --radius-badge: var(--radius-badge);
+  --radius-control: var(--radius-control);
+  --radius-card: var(--radius-card);
+  --radius-modal: var(--radius-modal);
+  --shadow-card: var(--shadow-card);
+  --shadow-overlay: var(--shadow-overlay);
 }
 
 body {
