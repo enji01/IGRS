@@ -527,9 +527,9 @@ export function rewriteAssetStreamUrl(asset: GameAssetItem): GameAssetItem {
   };
 }
 
-export function rewriteSubmissionAssetUrls(
-  submission: SubmissionDetail,
-): SubmissionDetail {
+export function rewriteSubmissionAssetUrls<T extends { assets?: GameAssetItem[] }>(
+  submission: T,
+): T {
   if (!Array.isArray(submission.assets)) {
     return submission;
   }

@@ -1,7 +1,7 @@
 ---
 epic_name: "Antrean Evaluator & Unified Split-Screen Review Workbench (E2-S2)"
 created_at: "2026-12-14"
-status: "IN_PROGRESS"
+status: "COMPLETED"
 milestone: "Epik 2: Mesin AI Async, Meja Kerja Evaluator & Tata Kelola Dapur"
 ---
 
@@ -18,8 +18,10 @@ Setelah `E2-S1` menghasilkan *AI Pre-Rating* asinkron (`waiting_for_review` atau
 
 ## 3. Master Checklist Pelaksanaan
 - [x] **Fase 1 (`E2-S2a`):** Backend Evaluator Queue, Workbench API, Manual Assessment, Rating Decisions (`evaluations`, `evaluation_details`, `rating_decisions`), Anti-Self-Evaluation Guard & OpenAPI Contract (Target Modul: `backend/`, `docs/api/openapi.json`) — Status: Selesai (Issue #17)
-- [ ] **Fase 2 (`E2-S2b`):** Frontend Next.js `/evaluator/queue`, *Unified Split-Screen Review Workbench* (`/evaluator/reviews/[id]` + Pemutar Video HTTP Range + Bukti AI + Assessment & Decision Form) & BFF Layer (Target Modul: `frontend/`) — Status: Planned
+- [x] **Fase 2 (`E2-S2b`):** Frontend Next.js `/evaluator/queue`, *Unified Split-Screen Review Workbench* (`/evaluator/reviews/[id]` + Pemutar Video HTTP Range + Bukti AI + Assessment & Decision Form) & BFF Layer (Target Modul: `frontend/`) — Status: Selesai (Issue #19)
 
 ## 4. Log Perjalanan, Utang Teknis, & Keputusan Penting
 - **2026-12-14 (`/feature-spec E2-S2a` — Issue #17 Diterbitkan):** Epik dipecah Contract-First menjadi `E2-S2a` (Backend Workbench & Decision Engine, Issue #17) dan `E2-S2b` (Frontend Split-Screen Workbench). Mengunci `role:evaluator`, guard anti-*self-evaluation*, claim lock `under_evaluation` (`lockForUpdate()`), full-sync 8 indikator sebelum `approved`, dan model *append-only* `rating_decisions`.
 - **2026-12-14 (`/review` `E2-S2a` — Issue #17 Lulus QA):** Seluruh 5 endpoint Evaluator (`/evaluator/queue`, `/reviews/{submission}`, `/start`, `/assessment`, `/decision`), guard COI anti-bypass (`withTrashed()` studio + `submitted_by`), lock hierarchy deterministik anti-deadlock, *append-only* `RatingDecision` (`LogicException`), sinkronisasi `official_age_category` + `is_published_version`, dan `docs/api/openapi.json` (`0 Breaking Changes`) lulus **81/81 tes PHPUnit** (`786` asersi) & Pint; siap dilanjutkan ke Fase 2 (`E2-S2b` Frontend Split-Screen Workbench).
+- **2026-12-14 (`/feature-spec E2-S2b` — Issue #19 Diterbitkan):** Tiket Level 3 Frontend (`E2-S2b`) diterbitkan sebagai Issue #19 dan ditautkan ke `ROADMAP.md`. Mengunci `/evaluator/queue`, *Unified Split-Screen Workbench* (`/evaluator/reviews/[id]`), pemutar media privat via `/api/assets/[id]`, pemisahan visual AI Pre-Rating vs Official IGRS Badge (`The Regulatory Separation Rule`), 6 BFF endpoints, serta sinkronisasi tipe `openapi.d.ts`.
+- **2026-12-14 (`/review` `E2-S2b` — Issue #19 Lulus QA & Epik `E2-S2` Selesai):** Antrean Evaluator (`/evaluator/queue`), *Unified Split-Screen Review Workbench* (`/evaluator/reviews/[id]`) dengan panel kiri 4-tab (*Ringkasan & Deklarasi*, *Aset & Video* dengan pemutar `<video>` + `HTTP Range` via `/api/assets/[id]`, *Hasil AI Pre-Rating* + tombol lompat bukti, *Riwayat*), panel kanan sticky (*Pipeline Processing*, *Claim*, *Claimed Other Lock*, *Self Assessment & Official Decision* + modal konfirmasi, *Decided Read-Only*), dan 6 BFF Route Handlers lolos `finish_lint.py` (`99 files CLEAN`), `vitest` (`16 files, 65 passed`), `eslint` (`0` error/warning), `tsc --noEmit`, `next build` (`34 routes`), Playwright E2E (`8/8 passed` pada desktop `1280x680` & mobile `375x667`), serta Adversarial Code Review (`PASS`: 0 Critical, 0 High). Epik `E2-S2` selesai 100%.

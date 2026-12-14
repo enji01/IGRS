@@ -124,6 +124,40 @@ export interface paths {
         patch: operations["v1.admin.users.status.update"];
         trace?: never;
     };
+    "/v1/submissions/{submission}/ai-result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspect internal AI pre-rating recommendation and latest async worker job status */
+        get: operations["v1.submissions.ai-result.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/submissions/{submission}/ai-retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trigger bounded manual AI retry from ai_unavailable status (Evaluator / Admin only) */
+        post: operations["v1.submissions.ai-result.retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/register": {
         parameters: {
             query?: never;
@@ -401,6 +435,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/evaluator/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List submitted games eligible for Evaluator review (FIFO ordered, excluding Draft and own studio) */
+        get: operations["v1.evaluator.queue.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/evaluator/reviews/{submission}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve full Split-Screen Workbench payload for a non-Draft submission */
+        get: operations["v1.evaluator.reviews.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/evaluator/reviews/{submission}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Claim a Waiting-for-Review or AI-Unavailable submission and transition to Under Evaluation */
+        post: operations["v1.evaluator.reviews.start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/evaluator/reviews/{submission}/assessment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save manual IGRS indicator assessment notes while submission is Under Evaluation */
+        put: operations["v1.evaluator.reviews.assessment.upsert"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/evaluator/reviews/{submission}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record an official append-only rating decision (approved, revision_required, or rejected) */
+        post: operations["v1.evaluator.reviews.decision.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/forgot-password": {
         parameters: {
             query?: never;
@@ -507,11 +626,49 @@ export interface components {
          * @enum {string}
          */
         AccountStatus: "active" | "suspended";
+        /** AiJobLogSummaryResource */
+        AiJobLogSummaryResource: {
+            id: number;
+            attempt_number: number;
+            status: string;
+            provider: string | null;
+            model_version: string | null;
+            latency_ms: number | null;
+            error_code: string | null;
+            error_message: string | null;
+            started_at: string | null;
+            finished_at: string | null;
+        };
+        /** AiResultResource */
+        AiResultResource: {
+            id: number;
+            submission_id: number;
+            status: string;
+            recommended_category_id: number | null;
+            recommended_age_code: string | null;
+            overall_confidence: number | null;
+            ai_provider: string;
+            ai_model_version: string;
+            uncertainty_notes: string | null;
+            requires_human_review: boolean;
+            findings: unknown[];
+            analyzed_at: string | null;
+            updated_at: string | null;
+        };
         /**
          * AssetType
          * @enum {string}
          */
         AssetType: "cover" | "screenshot" | "gameplay_video" | "story_video" | "trailer" | "document" | "audio";
+        /** ClassificationCategoryResource */
+        ClassificationCategoryResource: {
+            id: number;
+            code: string;
+            name: string;
+            min_age: number;
+            description: string;
+            sort_order: number;
+        };
         /** ClassificationIndicatorResource */
         ClassificationIndicatorResource: {
             id: number;
@@ -583,6 +740,74 @@ export interface components {
                 username: string;
             } | null;
         };
+        /** EvaluationDetailResource */
+        EvaluationDetailResource: {
+            id: number;
+            indicator_id: number;
+            is_present: boolean;
+            /** @enum {string} */
+            severity: "none" | "mild" | "moderate" | "strong";
+            evaluator_notes: string | null;
+            indicator?: components["schemas"]["ClassificationIndicatorResource"] | null;
+        };
+        /** EvaluationResource */
+        EvaluationResource: {
+            id: number;
+            submission_id: number;
+            evaluator_id: number;
+            evaluator?: {
+                id: number;
+                full_name: string;
+                username: string;
+            } | null;
+            recommended_category_id: number | null;
+            recommended_category?: components["schemas"]["ClassificationCategoryResource"] | null;
+            assessment_summary: string | null;
+            started_at: string | null;
+            completed_at: string | null;
+            details?: components["schemas"]["EvaluationDetailResource"][];
+            updated_at: string | null;
+        };
+        /** EvaluatorQueueItemResource */
+        EvaluatorQueueItemResource: {
+            submission_id: number;
+            /** @enum {string} */
+            status: "draft" | "submitted" | "validation" | "ai_analysis" | "waiting_for_review" | "ai_unavailable" | "under_evaluation" | "revision_required" | "approved" | "rejected";
+            attempt_number: number;
+            submitted_at: string | null;
+            game: {
+                id: number;
+                title: string;
+                slug: string;
+                game_mode: string;
+                official_age_category: components["schemas"]["ClassificationCategoryResource"] | null;
+            } | null;
+            version: {
+                id: number;
+                version_number: string;
+                /** @enum {string} */
+                update_type: "initial_release" | "minor_patch" | "content_update";
+            } | null;
+            studio: components["schemas"]["EvaluatorStudioSummaryResource"] | null;
+            ai_status: string | null;
+            ai_recommended_age_code: string | null;
+            ai_confidence: number | null;
+            assigned_evaluator: {
+                id: number;
+                full_name: string;
+                username: string;
+            } | null;
+            started_at: string | null;
+        };
+        /** EvaluatorStudioSummaryResource */
+        EvaluatorStudioSummaryResource: {
+            id: number;
+            studio_name: string;
+            country: string;
+            /** @enum {string} */
+            verification_status: "pending" | "verified" | "rejected";
+            deleted_at: string | null;
+        };
         /** ForgotPasswordRequest */
         ForgotPasswordRequest: {
             /** Format: email */
@@ -616,6 +841,8 @@ export interface components {
             /** @enum {string} */
             release_status: "unreleased" | "released";
             release_date: string | null;
+            official_age_category?: components["schemas"]["ClassificationCategoryResource"] | null;
+            developer_profile?: components["schemas"]["EvaluatorStudioSummaryResource"] | null;
             genres?: components["schemas"]["GenreResource"][];
             platforms?: components["schemas"]["PlatformResource"][];
             latest_submission?: {
@@ -664,6 +891,25 @@ export interface components {
             slug: string;
             name: string;
         };
+        /** RatingDecisionResource */
+        RatingDecisionResource: {
+            id: number;
+            submission_id: number;
+            evaluation_id: number | null;
+            version_number?: string | null;
+            attempt_number?: number;
+            decided_by: number;
+            decider?: {
+                id: number;
+                full_name: string;
+                username: string;
+            } | null;
+            decision: string;
+            age_category?: components["schemas"]["ClassificationCategoryResource"] | null;
+            decision_reason: string;
+            ai_agreed: boolean | null;
+            decided_at: string;
+        };
         /** RegisterRequest */
         RegisterRequest: {
             full_name: string;
@@ -692,6 +938,25 @@ export interface components {
             slug: string;
             name: string;
         };
+        /** SaveAssessmentRequest */
+        SaveAssessmentRequest: {
+            recommended_category_id?: number | null;
+            assessment_summary?: string | null;
+            details: {
+                indicator_id: number;
+                is_present: boolean;
+                /** @enum {string} */
+                severity: "none" | "mild" | "moderate" | "strong";
+                evaluator_notes?: string | null;
+            }[];
+        };
+        /** StoreDecisionRequest */
+        StoreDecisionRequest: {
+            /** @enum {string} */
+            decision: "approved" | "revision_required" | "rejected";
+            age_category_id?: number | null;
+            decision_reason: string;
+        };
         /** StoreDeveloperProfileRequest */
         StoreDeveloperProfileRequest: {
             studio_name: string;
@@ -716,6 +981,14 @@ export interface components {
             version_number?: string | null;
             changelog?: string | null;
         };
+        /** SubmissionAiStatusResource */
+        SubmissionAiStatusResource: {
+            submission_id: number;
+            /** @enum {string} */
+            submission_status: "draft" | "submitted" | "validation" | "ai_analysis" | "waiting_for_review" | "ai_unavailable" | "under_evaluation" | "revision_required" | "approved" | "rejected";
+            ai_result: components["schemas"]["AiResultResource"] | null;
+            latest_job: components["schemas"]["AiJobLogSummaryResource"] | null;
+        };
         /** SubmissionResource */
         SubmissionResource: {
             id: number;
@@ -731,6 +1004,8 @@ export interface components {
             game_version?: components["schemas"]["GameVersionResource"] | null;
             assets?: components["schemas"]["GameAssetResource"][];
             content_declaration?: components["schemas"]["ContentDeclarationResource"] | null;
+            ai_result?: components["schemas"]["AiResultResource"] | null;
+            evaluation?: components["schemas"]["EvaluationResource"] | null;
         };
         /**
          * SubmissionStatus
@@ -1256,6 +1531,164 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.submissions.ai-result.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The submission ID */
+                submission: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SubmissionAiStatusResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubmissionAiStatusResource"];
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Submission or scoped asset record not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.submissions.ai-result.retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The submission ID */
+                submission: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SubmissionResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubmissionResource"] & Record<string, never>;
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Submission or scoped asset record not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Manual AI retry cooldown active (AI_RETRY_COOLDOWN). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.auth.register": {
         parameters: {
             query?: never;
@@ -1753,7 +2186,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, or INVALID_STATUS_TRANSITION). */
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1840,7 +2273,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, or INVALID_STATUS_TRANSITION). */
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2211,7 +2644,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, or INVALID_STATUS_TRANSITION). */
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2300,7 +2733,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, or INVALID_STATUS_TRANSITION). */
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2390,7 +2823,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, or INVALID_STATUS_TRANSITION). */
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2476,7 +2909,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, or INVALID_STATUS_TRANSITION). */
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2602,6 +3035,441 @@ export interface operations {
                 content: {
                     "application/json": {
                         message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.evaluator.queue.index": {
+        parameters: {
+            query?: {
+                status?: "active" | "waiting_for_review" | "ai_unavailable" | "under_evaluation" | "revision_required" | "approved" | "rejected" | "all" | null;
+                search?: string | null;
+                page?: number | null;
+                per_page?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `EvaluatorQueueItemResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["EvaluatorQueueItemResource"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.evaluator.reviews.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The submission ID */
+                submission: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            submission: components["schemas"]["SubmissionResource"] & Record<string, never>;
+                            evaluation: components["schemas"]["EvaluationResource"] | null;
+                            decision_history: (components["schemas"]["RatingDecisionResource"] & Record<string, never>)[];
+                            categories: components["schemas"]["ClassificationCategoryResource"][];
+                            indicators: (components["schemas"]["ClassificationIndicatorResource"] & Record<string, never>)[];
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Submission or scoped asset record not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.evaluator.reviews.start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The submission ID */
+                submission: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SubmissionResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubmissionResource"] & Record<string, never>;
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Submission or scoped asset record not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.evaluator.reviews.assessment.upsert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The submission ID */
+                submission: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveAssessmentRequest"];
+            };
+        };
+        responses: {
+            /** @description `EvaluationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["EvaluationResource"] & Record<string, never>;
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Submission or scoped asset record not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.evaluator.reviews.decision.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The submission ID */
+                submission: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreDecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            submission: components["schemas"]["SubmissionResource"] & Record<string, never>;
+                            evaluation: components["schemas"]["EvaluationResource"];
+                            decision: components["schemas"]["RatingDecisionResource"] & Record<string, never>;
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Submission or scoped asset record not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
                     };
                 };
             };

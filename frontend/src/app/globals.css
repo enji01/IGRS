@@ -37,3 +37,10 @@ body {
   font-size: 14px;
   line-height: 1.5;
 }
+
+@media (min-width: 1024px) {
+  .workbench-sticky-panel {
+    max-height: calc(100vh - 6rem);
+    overflow-y: auto;
+  }
+}

@@ -60,6 +60,9 @@ async function DashboardGate() {
   const isAdmin = (user.roles ?? []).some(
     (role) => role.slug.toLowerCase() === "admin",
   );
+  const isEvaluator = (user.roles ?? []).some(
+    (role) => role.slug.toLowerCase() === "evaluator",
+  );
 
   return (
     <div className="space-y-6">
@@ -207,6 +210,32 @@ async function DashboardGate() {
         </section>
       </div>
 
+      {isEvaluator ? (
+        <section className="flex flex-col justify-between gap-4 rounded-xl border border-border-default bg-surface p-5 shadow-xs sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3">
+            <ClipboardList
+              className="mt-0.5 h-5 w-5 shrink-0 text-brand-primary"
+              aria-hidden="true"
+            />
+            <div className="space-y-1">
+              <h2 className="text-base font-semibold text-ink">
+                Ruang Kerja Evaluator — Antrean Klasifikasi IGRS
+              </h2>
+              <p className="text-sm leading-relaxed text-ink-secondary">
+                Tinjau pengajuan game, putar bukti video dan screenshot privat, periksa rekomendasi AI Pre-Rating, dan tetapkan klasifikasi resmi.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/evaluator/queue"
+            className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-brand-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+          >
+            <span>Buka Antrean Evaluasi</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </section>
+      ) : null}
+
       {isAdmin ? (
         <section className="flex flex-col justify-between gap-4 rounded-xl border border-border-default bg-surface p-5 shadow-xs sm:flex-row sm:items-center">
           <div className="flex items-start gap-3">
@@ -249,8 +278,8 @@ async function DashboardGate() {
               <Link href="/developer/games" className="font-semibold text-brand-primary hover:underline">
                 Daftar Pengajuan Game
               </Link>
-              . Modul pra-analisis AI dan workbench evaluator akan tersedia pada
-              Epik 2.
+              , sementara Evaluator terotorisasi meninjau pra-analisis AI dan
+              menerbitkan klasifikasi resmi melalui Workbench Evaluator.
             </p>
           </div>
         </div>

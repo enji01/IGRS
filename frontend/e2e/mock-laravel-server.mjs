@@ -35,6 +35,36 @@ function createInitialState() {
         created_at: createdAt,
       },
       {
+        id: 60,
+        full_name: "Nadia Evaluator IGRS",
+        username: "demo_evaluator",
+        email: "evaluator@igrs.test",
+        password: "Password123",
+        profile_picture: null,
+        account_status: "active",
+        email_verified_at: createdAt,
+        roles: [
+          { id: 1, slug: "player", name: "Player" },
+          { id: 3, slug: "evaluator", name: "Evaluator" },
+        ],
+        created_at: createdAt,
+      },
+      {
+        id: 51,
+        full_name: "Studio Lain",
+        username: "studio_lain",
+        email: "studio51@example.com",
+        password: "Password123",
+        profile_picture: null,
+        account_status: "active",
+        email_verified_at: createdAt,
+        roles: [
+          { id: 1, slug: "player", name: "Player" },
+          { id: 2, slug: "developer", name: "Developer" },
+        ],
+        created_at: createdAt,
+      },
+      {
         id: 99,
         full_name: "Sari Admin",
         username: "sari_admin",
@@ -85,6 +115,31 @@ function createInitialState() {
         created_at: createdAt,
         updated_at: createdAt,
       },
+      {
+        id: 51,
+        user_id: 51,
+        studio_name: "Garuda Nusantara Games",
+        country: "Indonesia",
+        website_url: "https://garudagames.example.com/",
+        contact_email: "hello@garudagames.id",
+        contact_phone: "+62-813-9999",
+        supporting_document_note: "Verified studio for evaluator E2E.",
+        verification_status: "verified",
+        verified_by: 99,
+        verified_at: createdAt,
+        rejection_reason: null,
+        deleted_at: null,
+        created_at: createdAt,
+        updated_at: createdAt,
+      },
+    ],
+    classificationCategories: [
+      { id: 1, code: "SU", name: "Semua Umur", min_age: 0, description: "Cocok untuk segala usia.", sort_order: 1 },
+      { id: 2, code: "3+", name: "Usia 3+ Tahun", min_age: 3, description: "Konten anak usia dini.", sort_order: 2 },
+      { id: 3, code: "7+", name: "Usia 7+ Tahun", min_age: 7, description: "Fantasi ringan.", sort_order: 3 },
+      { id: 4, code: "13+", name: "Usia 13+ Tahun", min_age: 13, description: "Kekerasan fantasi ringan hingga sedang.", sort_order: 4 },
+      { id: 5, code: "15+", name: "Usia 15+ Tahun", min_age: 15, description: "Tema dewasa menengah.", sort_order: 5 },
+      { id: 6, code: "18+", name: "Usia 18+ Tahun", min_age: 18, description: "Konten dewasa.", sort_order: 6 },
     ],
     genres: [
       { id: 1, slug: "action", name: "Action" },
@@ -202,6 +257,177 @@ function createInitialState() {
         updated_at: createdAt,
         assets: [],
         content_declaration: null,
+      },
+      {
+        id: 502,
+        game_id: 502,
+        developer_profile_id: 51,
+        submitted_by: 51,
+        title: "Ksatria Samudra E2E",
+        slug: "ksatria-samudra-e2e",
+        description: "Game aksi petualangan laut dengan pertarungan pedang melawan bajak laut.",
+        publisher_name: "Garuda Publishing",
+        game_mode: "single_player",
+        primary_language: "Indonesian",
+        genre_ids: [1, 2],
+        platform_ids: [1],
+        version_number: "1.0.0",
+        changelog: "Rilis evaluasi perdana.",
+        attempt_number: 1,
+        status: "waiting_for_review",
+        submitted_at: createdAt,
+        created_at: createdAt,
+        updated_at: createdAt,
+        official_age_category: null,
+        assets: [
+          {
+            id: 911,
+            submission_id: 502,
+            asset_type: "cover",
+            visibility: "private",
+            original_filename: "ksatria-cover.png",
+            mime_type: "image/png",
+            file_size_bytes: 67,
+            sort_order: 0,
+            stream_url: `http://127.0.0.1:${PORT}/api/v1/assets/911`,
+            bytes: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=", "base64"),
+          },
+          {
+            id: 912,
+            submission_id: 502,
+            asset_type: "screenshot",
+            visibility: "private",
+            original_filename: "combat-evidence.png",
+            mime_type: "image/png",
+            file_size_bytes: 67,
+            sort_order: 1,
+            stream_url: `http://127.0.0.1:${PORT}/api/v1/assets/912`,
+            bytes: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=", "base64"),
+          },
+          {
+            id: 913,
+            submission_id: 502,
+            asset_type: "gameplay_video",
+            visibility: "private",
+            original_filename: "gameplay-demo.mp4",
+            mime_type: "video/mp4",
+            file_size_bytes: 32,
+            sort_order: 2,
+            stream_url: `http://127.0.0.1:${PORT}/api/v1/assets/913`,
+            bytes: Buffer.from("00000018667479706d703432000000006d70343269736f6d", "hex"),
+          },
+          {
+            id: 914,
+            submission_id: 502,
+            asset_type: "audio",
+            visibility: "private",
+            original_filename: "voice-cutscene.mp3",
+            mime_type: "audio/mpeg",
+            file_size_bytes: 12,
+            sort_order: 3,
+            stream_url: `http://127.0.0.1:${PORT}/api/v1/assets/914`,
+            bytes: Buffer.from("49443303000000000000", "hex"),
+          },
+          {
+            id: 915,
+            submission_id: 502,
+            asset_type: "document",
+            visibility: "private",
+            original_filename: "rating-notes.pdf",
+            mime_type: "application/pdf",
+            file_size_bytes: 16,
+            sort_order: 4,
+            stream_url: `http://127.0.0.1:${PORT}/api/v1/assets/915`,
+            bytes: Buffer.from("%PDF-1.4\n%%EOF\n"),
+          },
+        ],
+        content_declaration: {
+          id: 702,
+          submission_id: 502,
+          declared_by: 51,
+          additional_notes: "Pertarungan pedang melawan bajak laut.",
+          confirmed_accurate: true,
+          declared_at: createdAt,
+          details: [
+            { id: 803, indicator_id: 1, is_present: true, severity: "moderate", developer_notes: "Pertarungan pedang." },
+            { id: 804, indicator_id: 2, is_present: false, severity: "none", developer_notes: null },
+          ],
+        },
+        ai_result: {
+          id: 301,
+          submission_id: 502,
+          status: "completed",
+          recommended_category_id: 4,
+          recommended_age_code: "13+",
+          overall_confidence: 0.87,
+          ai_provider: "heuristic",
+          ai_model_version: "igrs-heuristic-v1",
+          uncertainty_notes: "Video gameplay, audio, dan dokumen PDF tidak dianalisis AI pada MVP (RULE-04).",
+          requires_human_review: true,
+          findings: [
+            {
+              indicator_code: "violence",
+              detected: true,
+              severity: "moderate",
+              confidence_score: 0.87,
+              evidence_asset_ids: [912],
+              notes: "Terdeteksi pertarungan senjata tajam.",
+            },
+            {
+              indicator_code: "strong_language",
+              detected: false,
+              severity: "none",
+              confidence_score: 0.84,
+              evidence_asset_ids: [],
+              notes: "Tidak ada kata kunci bahasa kasar.",
+            },
+          ],
+          analyzed_at: createdAt,
+          updated_at: createdAt,
+        },
+        evaluation: null,
+        decisions: [],
+      },
+      {
+        id: 503,
+        game_id: 503,
+        developer_profile_id: 51,
+        submitted_by: 51,
+        title: "Jejak Misteri Fallback",
+        slug: "jejak-misteri-fallback",
+        description: "Game misteri untuk uji antrean manual AI Unavailable.",
+        publisher_name: null,
+        game_mode: "single_player",
+        primary_language: "Indonesian",
+        genre_ids: [1],
+        platform_ids: [1],
+        version_number: "1.0.0",
+        changelog: null,
+        attempt_number: 1,
+        status: "ai_unavailable",
+        submitted_at: createdAt,
+        created_at: createdAt,
+        updated_at: createdAt,
+        official_age_category: null,
+        assets: [],
+        content_declaration: null,
+        ai_result: {
+          id: 302,
+          submission_id: 503,
+          status: "unavailable",
+          recommended_category_id: null,
+          recommended_age_code: null,
+          overall_confidence: null,
+          ai_provider: "fallback",
+          ai_model_version: "unavailable",
+          uncertainty_notes: "Layanan AI tidak tersedia setelah percobaan ulang otomatis.",
+          requires_human_review: true,
+          findings: [],
+          analyzed_at: null,
+          updated_at: createdAt,
+        },
+        evaluation: null,
+        decisions: [],
       },
     ],
     nextSubmissionId: 600,
@@ -352,6 +578,19 @@ function serializeSubmission(sub) {
         primary_language: sub.primary_language,
         release_status: "unreleased",
         release_date: null,
+        official_age_category: sub.official_age_category ?? null,
+        developer_profile: (() => {
+          const studio = state.developerProfiles.find((p) => p.id === sub.developer_profile_id);
+          return studio
+            ? {
+                id: studio.id,
+                studio_name: studio.studio_name,
+                country: studio.country,
+                verification_status: studio.verification_status,
+                deleted_at: studio.deleted_at,
+              }
+            : null;
+        })(),
         genres: state.genres.filter((g) => sub.genre_ids.includes(g.id)),
         platforms: state.platforms.filter((p) => sub.platform_ids.includes(p.id)),
       },
@@ -368,6 +607,8 @@ function serializeSubmission(sub) {
       stream_url: a.stream_url,
     })),
     content_declaration: sub.content_declaration,
+    ai_result: sub.ai_result ?? null,
+    evaluation: sub.evaluation ?? null,
   };
 }
 
@@ -1270,6 +1511,209 @@ const server = http.createServer(async (req, res) => {
       "Cache-Control": "private, no-store, must-revalidate",
     });
     return res.end(buf);
+  }
+
+  if (req.method === "GET" && pathname === "/api/v1/evaluator/queue") {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    if (!hasRole(user, "evaluator")) {
+      return sendJson(res, 403, { message: "Forbidden.", code: "EVALUATOR_ROLE_REQUIRED" });
+    }
+    const statusParam = (reqUrl.searchParams.get("status") || "active").toLowerCase();
+    const searchParam = (reqUrl.searchParams.get("search") || "").trim().toLowerCase();
+    const items = state.submissions
+      .filter((s) => s.status !== "draft" && s.submitted_by !== user.id)
+      .filter((s) => {
+        if (statusParam === "all") return true;
+        if (statusParam === "active") {
+          return ["waiting_for_review", "ai_unavailable", "under_evaluation"].includes(s.status);
+        }
+        return s.status === statusParam;
+      })
+      .filter((s) => {
+        if (!searchParam) return true;
+        const studio = state.developerProfiles.find((p) => p.id === s.developer_profile_id);
+        return (
+          s.title.toLowerCase().includes(searchParam) ||
+          (studio && studio.studio_name.toLowerCase().includes(searchParam))
+        );
+      })
+      .map((s) => {
+        const studio = state.developerProfiles.find((p) => p.id === s.developer_profile_id);
+        return {
+          submission_id: s.id,
+          status: s.status,
+          attempt_number: s.attempt_number,
+          submitted_at: s.submitted_at,
+          game: {
+            id: s.game_id,
+            title: s.title,
+            slug: s.slug,
+            game_mode: s.game_mode,
+            official_age_category: s.official_age_category ?? null,
+          },
+          version: {
+            id: s.game_id,
+            version_number: s.version_number,
+            update_type: "initial_release",
+          },
+          studio: studio
+            ? {
+                id: studio.id,
+                studio_name: studio.studio_name,
+                country: studio.country,
+                verification_status: studio.verification_status,
+                deleted_at: null,
+              }
+            : null,
+          ai_status: s.ai_result?.status ?? null,
+          ai_recommended_age_code: s.ai_result?.recommended_age_code ?? null,
+          ai_confidence: s.ai_result?.overall_confidence ?? null,
+          assigned_evaluator: s.evaluation?.evaluator ?? null,
+          started_at: s.evaluation?.started_at ?? null,
+        };
+      });
+
+    return sendJson(res, 200, {
+      data: items,
+      links: { first: null, last: null, prev: null, next: null },
+      meta: { current_page: 1, last_page: 1, per_page: 15, total: items.length },
+    });
+  }
+
+  const evalShowMatch = pathname.match(/^\/api\/v1\/evaluator\/reviews\/(\d+)$/);
+  if (req.method === "GET" && evalShowMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    if (!hasRole(user, "evaluator")) {
+      return sendJson(res, 403, { message: "Forbidden.", code: "EVALUATOR_ROLE_REQUIRED" });
+    }
+    const sub = state.submissions.find((s) => s.id === Number(evalShowMatch[1]));
+    if (!sub) return sendJson(res, 404, { message: "Not found.", code: "SUBMISSION_PARENT_NOT_FOUND" });
+    if (sub.status === "draft") {
+      return sendJson(res, 403, { message: "Draft not evaluable.", code: "DRAFT_NOT_EVALUABLE" });
+    }
+    return sendJson(res, 200, {
+      data: {
+        submission: serializeSubmission(sub),
+        evaluation: sub.evaluation ?? null,
+        decision_history: sub.decisions ?? [],
+        categories: state.classificationCategories,
+        indicators: state.classificationIndicators,
+      },
+    });
+  }
+
+  const evalStartMatch = pathname.match(/^\/api\/v1\/evaluator\/reviews\/(\d+)\/start$/);
+  if (req.method === "POST" && evalStartMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    if (!hasRole(user, "evaluator")) {
+      return sendJson(res, 403, { message: "Forbidden.", code: "EVALUATOR_ROLE_REQUIRED" });
+    }
+    const sub = state.submissions.find((s) => s.id === Number(evalStartMatch[1]));
+    if (!sub) return sendJson(res, 404, { message: "Not found.", code: "SUBMISSION_PARENT_NOT_FOUND" });
+    sub.status = "under_evaluation";
+    sub.evaluation = sub.evaluation ?? {
+      id: sub.id,
+      submission_id: sub.id,
+      evaluator_id: user.id,
+      evaluator: { id: user.id, full_name: user.full_name, username: user.username },
+      recommended_category_id: null,
+      recommended_category: null,
+      assessment_summary: null,
+      started_at: new Date().toISOString(),
+      completed_at: null,
+      details: [],
+      updated_at: new Date().toISOString(),
+    };
+    return sendJson(res, 200, { data: serializeSubmission(sub) });
+  }
+
+  const evalAssessMatch = pathname.match(/^\/api\/v1\/evaluator\/reviews\/(\d+)\/assessment$/);
+  if (req.method === "PUT" && evalAssessMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    if (!hasRole(user, "evaluator")) {
+      return sendJson(res, 403, { message: "Forbidden.", code: "EVALUATOR_ROLE_REQUIRED" });
+    }
+    const sub = state.submissions.find((s) => s.id === Number(evalAssessMatch[1]));
+    if (!sub || !sub.evaluation) return sendJson(res, 409, { message: "Not under evaluation.", code: "SUBMISSION_NOT_UNDER_EVALUATION" });
+    const body = await readBody(req);
+    const cat = body.recommended_category_id
+      ? state.classificationCategories.find((c) => c.id === Number(body.recommended_category_id)) || null
+      : null;
+    sub.evaluation = {
+      ...sub.evaluation,
+      recommended_category_id: cat ? cat.id : null,
+      recommended_category: cat,
+      assessment_summary: body.assessment_summary ?? null,
+      details: (body.details || []).map((d, i) => ({
+        id: i + 1,
+        indicator_id: Number(d.indicator_id),
+        is_present: Boolean(d.is_present),
+        severity: d.is_present ? d.severity : "none",
+        evaluator_notes: d.evaluator_notes ?? null,
+      })),
+      updated_at: new Date().toISOString(),
+    };
+    return sendJson(res, 200, { data: sub.evaluation });
+  }
+
+  const evalDecisionMatch = pathname.match(/^\/api\/v1\/evaluator\/reviews\/(\d+)\/decision$/);
+  if (req.method === "POST" && evalDecisionMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    if (!hasRole(user, "evaluator")) {
+      return sendJson(res, 403, { message: "Forbidden.", code: "EVALUATOR_ROLE_REQUIRED" });
+    }
+    const sub = state.submissions.find((s) => s.id === Number(evalDecisionMatch[1]));
+    if (!sub || !sub.evaluation) return sendJson(res, 409, { message: "Not under evaluation.", code: "INVALID_STATUS_TRANSITION" });
+    const body = await readBody(req);
+    const cat =
+      body.decision === "approved" && body.age_category_id
+        ? state.classificationCategories.find((c) => c.id === Number(body.age_category_id)) || null
+        : null;
+    if (cat) {
+      sub.official_age_category = cat;
+    }
+    sub.status = body.decision;
+    sub.evaluation.completed_at = new Date().toISOString();
+    const decision = {
+      id: Date.now(),
+      submission_id: sub.id,
+      evaluation_id: sub.evaluation.id,
+      version_number: sub.version_number,
+      attempt_number: sub.attempt_number,
+      decided_by: user.id,
+      decider: { id: user.id, full_name: user.full_name, username: user.username },
+      decision: body.decision,
+      age_category: cat,
+      decision_reason: body.decision_reason,
+      ai_agreed: cat && sub.ai_result?.recommended_category_id ? cat.id === sub.ai_result.recommended_category_id : null,
+      decided_at: new Date().toISOString(),
+    };
+    sub.decisions = [decision, ...(sub.decisions || [])];
+    return sendJson(res, 200, {
+      data: {
+        submission: serializeSubmission(sub),
+        evaluation: sub.evaluation,
+        decision,
+      },
+    });
+  }
+
+  const aiRetryMatch = pathname.match(/^\/api\/v1\/submissions\/(\d+)\/ai-retry$/);
+  if (req.method === "POST" && aiRetryMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    if (!hasRole(user, "evaluator") && !hasRole(user, "admin")) {
+      return sendJson(res, 403, { message: "Forbidden.", code: "AI_RETRY_FORBIDDEN" });
+    }
+    const sub = state.submissions.find((s) => s.id === Number(aiRetryMatch[1]));
+    if (!sub) return sendJson(res, 404, { message: "Not found." });
+    sub.status = "ai_analysis";
+    return sendJson(res, 200, { data: serializeSubmission(sub) });
   }
 
   return sendJson(res, 404, { message: "Not Found." });
