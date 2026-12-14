@@ -39,6 +39,12 @@ class SubmissionResource extends JsonResource
                     ? new ContentDeclarationResource($this->contentDeclaration)
                     : null,
             ),
+            'ai_result' => $this->whenLoaded(
+                'aiResult',
+                fn (): ?AiResultResource => $this->aiResult !== null
+                    ? new AiResultResource($this->aiResult)
+                    : null,
+            ),
         ];
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Enums\DeveloperVerificationStatus;
+use App\Enums\SubmissionStatus;
 use App\Models\DeveloperProfile;
 use App\Models\Game;
 use App\Models\Submission;
@@ -27,6 +28,39 @@ class SubmissionPolicy
     public function delete(User $user, Submission $submission): Response
     {
         return $this->ownsSubmission($user, $submission);
+    }
+
+    public function viewAiResult(User $user, Submission $submission): Response
+    {
+        $user->loadMissing('roles');
+
+        if ($user->hasRole('admin')) {
+            return Response::allow();
+        }
+
+        if ($user->hasRole('evaluator') && $submission->status !== SubmissionStatus::Draft) {
+            return Response::allow();
+        }
+
+        return $this->ownsSubmission($user, $submission);
+    }
+
+    public function retryAi(User $user, Submission $submission): Response
+    {
+        $user->loadMissing('roles');
+
+        if ($user->hasRole('admin')) {
+            return Response::allow();
+        }
+
+        if ($user->hasRole('evaluator') && $submission->status !== SubmissionStatus::Draft) {
+            return Response::allow();
+        }
+
+        return Response::deny(
+            'Only evaluators or administrators may retry AI analysis for submitted games.',
+            'AI_RETRY_FORBIDDEN',
+        );
     }
 
     public function submit(User $user, Submission $submission): Response

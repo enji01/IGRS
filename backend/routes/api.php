@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\Admin\AdminDeveloperVerificationController;
 use App\Http\Controllers\Api\V1\Admin\AdminUserController;
+use App\Http\Controllers\Api\V1\AiResultController;
 use App\Http\Controllers\Api\V1\AssetStreamController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
@@ -135,6 +136,19 @@ Route::prefix('v1')->group(function (): void {
         ->whereNumber('gameAsset')
         ->can('stream', 'gameAsset')
         ->name('api.v1.assets.stream');
+
+    Route::prefix('submissions/{submission}')
+        ->middleware(['auth:sanctum', 'active_verified', 'throttle:api-authenticated'])
+        ->whereNumber('submission')
+        ->group(function (): void {
+            Route::get('/ai-result', [AiResultController::class, 'show'])
+                ->can('viewAiResult', 'submission')
+                ->name('api.v1.submissions.ai-result.show');
+
+            Route::post('/ai-retry', [AiResultController::class, 'retry'])
+                ->can('retryAi', 'submission')
+                ->name('api.v1.submissions.ai-result.retry');
+        });
 
     Route::prefix('admin/developers')
         ->middleware(['auth:sanctum', 'active_verified', 'role:admin', 'throttle:api-authenticated'])

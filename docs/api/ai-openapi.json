@@ -3,7 +3,7 @@
   "info": {
     "title": "IGRS AI Pre-Rating Service",
     "description": "Async AI Pre-Rating analyzer (Text + Screenshot) for Integrated Game Rating System (IGRS).",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "paths": {
     "/health": {
@@ -32,17 +32,35 @@
     "/api/v1/analyze": {
       "post": {
         "summary": "Analyze Submission",
-        "description": "Baseline Epik 0 contract endpoint.\nFull Vision/LLM integration and fallback handling are implemented in Epik 2 (E2-S1).",
+        "description": "Analyze game text, content declarations, and base64 screenshots for IGRS pre-rating.",
         "operationId": "analyze_submission_api_v1_analyze_post",
+        "parameters": [
+          {
+            "name": "X-Internal-Service-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Internal-Service-Token"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AnalyzeRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -79,11 +97,53 @@
           },
           "game_title": {
             "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
             "title": "Game Title"
           },
           "description": {
             "type": "string",
-            "title": "Description"
+            "maxLength": 20000,
+            "title": "Description",
+            "default": ""
+          },
+          "changelog": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changelog"
+          },
+          "additional_notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Additional Notes"
+          },
+          "skipped_asset_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skipped Asset Types"
+          },
+          "indicator_catalog": {
+            "items": {
+              "$ref": "#/components/schemas/IndicatorInput"
+            },
+            "type": "array",
+            "title": "Indicator Catalog"
           },
           "content_declarations": {
             "additionalProperties": {
@@ -92,19 +152,32 @@
             "type": "object",
             "title": "Content Declarations"
           },
+          "declaration_severities": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "none",
+                "mild",
+                "moderate",
+                "strong"
+              ]
+            },
+            "type": "object",
+            "title": "Declaration Severities"
+          },
           "screenshots": {
             "items": {
               "$ref": "#/components/schemas/ScreenshotInput"
             },
             "type": "array",
+            "maxItems": 6,
             "title": "Screenshots"
           }
         },
         "type": "object",
         "required": [
           "submission_id",
-          "game_title",
-          "description"
+          "game_title"
         ],
         "title": "AnalyzeRequest"
       },
@@ -136,12 +209,17 @@
             "type": "string",
             "title": "Ai Model Version"
           },
+          "ai_provider": {
+            "type": "string",
+            "title": "Ai Provider"
+          },
           "uncertainty_notes": {
             "type": "string",
             "title": "Uncertainty Notes"
           },
           "requires_human_review": {
             "type": "boolean",
+            "const": true,
             "title": "Requires Human Review",
             "default": true
           },
@@ -159,6 +237,7 @@
           "recommended_age_category",
           "overall_confidence",
           "ai_model_version",
+          "ai_provider",
           "uncertainty_notes"
         ],
         "title": "AnalyzeResponse"
@@ -224,21 +303,74 @@
         ],
         "title": "IndicatorFinding"
       },
+      "IndicatorInput": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "default_min_age_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "SU",
+                  "3+",
+                  "7+",
+                  "13+",
+                  "15+",
+                  "18+"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Min Age Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "IndicatorInput"
+      },
       "ScreenshotInput": {
         "properties": {
           "asset_id": {
             "type": "integer",
             "title": "Asset Id"
           },
-          "file_url": {
+          "filename": {
             "type": "string",
-            "title": "File Url"
+            "title": "Filename",
+            "default": ""
+          },
+          "mime_type": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "title": "Mime Type"
+          },
+          "image_base64": {
+            "type": "string",
+            "minLength": 8,
+            "title": "Image Base64"
           }
         },
         "type": "object",
         "required": [
           "asset_id",
-          "file_url"
+          "mime_type",
+          "image_base64"
         ],
         "title": "ScreenshotInput"
       },

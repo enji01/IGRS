@@ -59,4 +59,14 @@ class Submission extends Model
     {
         return $this->hasOne(ContentDeclaration::class);
     }
+
+    public function aiResult(): HasOne
+    {
+        return $this->hasOne(AiResult::class);
+    }
+
+    public function aiJobLogs(): HasMany
+    {
+        return $this->hasMany(AiJobLog::class);
+    }
 }

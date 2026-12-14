@@ -168,7 +168,7 @@ flowchart LR
 ---
 
 ## Open Questions
-- **OQ-01:** `[NEEDS CLARIFICATION: Penyedia API Vision/LLM yang akan dipakai Python FastAPI AI Service (misalnya Gemini API, OpenAI Vision, atau model lokal/mock deterministik untuk uji offline)]` — *Owner: Developer, dibutuhkan sebelum Epik 2 (`E2-S1`).*
+- **OQ-01:** `[RESOLVED via BDR-004: Python FastAPI AI Service memakai multi-provider adapter terkontrol AI_PROVIDER (default 'heuristic' deterministik untuk demo/CI offline tanpa biaya API, serta adapter HTTP opsional 'gemini' dan 'openai' Vision+Text ketika AI_API_KEY diisi), dengan auto-retry 3x dan fallback otomatis ke AI Unavailable.]` — *Owner: Developer, dikunci saat `/feature-spec E2-S1`.*
 - **OQ-02:** `[RESOLVED via BDR-003: Menggunakan Laravel Local Private Disk ('private' -> storage/app/private) sebagai default demo/lokal tanpa mewajibkan Docker, dengan konfigurasi env PRIVATE_FILESYSTEM_DRIVER yang siap dialihkan ke MinIO/S3.]` — *Owner: Developer, dikunci saat `/feature-spec E1-S4`.*
 
 ---
@@ -178,4 +178,5 @@ flowchart LR
 - **[2026-12-12] [BDR-001 — Baseline PRD]:** Pengesahan spesifikasi produk awal hasil `/forge-constitution` Tahap 1–2.
 - **[2026-12-12] [BDR-002 — Kalibrasi Database ke MySQL 8.0]:** Menyesuaikan target database dari PostgreSQL 16 ke MySQL 8.0.30 + Redis bawaan Laragon sesuai kesiapan lingkungan lokal `E0-01`.
 - **[2026-12-14] [BDR-003 — Penyimpanan Aset Privat Lokal Configurable (`OQ-02`)]:** Mengunci disk `'private'` berbasis `local` (`storage/app/private`) sebagai default MVP agar demo lokal Laragon berjalan ringan, tetap env-configurable ke `s3`/MinIO, serta menyepakati pengisian *Draft* boleh dilakukan sejak profil studio terdaftar sementara *Submit* tetap terkunci hingga `Verified` (`RULE-07`) dengan syarat minimal 1 Cover + 1 Screenshot + deklarasi konten terkonfirmasi.
+- **[2026-12-14] [BDR-004 — Multi-Provider Adapter AI Pre-Rating (`OQ-01`)]:** Mengunci Python FastAPI AI Service menggunakan pola multi-provider adapter (`heuristic` deterministik sebagai default aman demo/offline + adapter HTTP `gemini` & `openai` opsional via `AI_PROVIDER`), komunikasi internal server-to-server terautentikasi (`X-Internal-Service-Token`) dengan transfer screenshot privat langsung dari Laravel Worker (`RULE-10`), serta *auto-retry* maks 3 kali sebelum *fallback* `AI Unavailable` (`RULE-04`).
 <!-- PRD_REVISION_LOG_END -->

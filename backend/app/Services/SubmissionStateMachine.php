@@ -33,6 +33,7 @@ class SubmissionStateMachine
         SubmissionStatus::AiUnavailable->value => [
             SubmissionStatus::UnderEvaluation->value,
             SubmissionStatus::WaitingForReview->value,
+            SubmissionStatus::AiAnalysis->value,
         ],
         SubmissionStatus::WaitingForReview->value => [
             SubmissionStatus::UnderEvaluation->value,
