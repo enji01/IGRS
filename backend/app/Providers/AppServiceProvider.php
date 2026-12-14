@@ -19,6 +19,7 @@ use Dedoc\Scramble\Support\RouteInfo;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
@@ -40,6 +41,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Model::preventLazyLoading(! app()->isProduction());
+
         $this->configureRateLimiters();
         $this->configureNotificationUrls();
         $this->configureOpenApi();
@@ -243,6 +246,85 @@ class AppServiceProvider extends ServiceProvider
                         ->addResponse(
                             OpenApiResponse::make(409)
                                 ->setDescription('Non-pending state transition, suspended target account, or deleted target user.')
+                                ->setContent('application/json', $errorSchema),
+                        );
+                }
+
+                if (in_array($routeName, ['api.v1.developer.games.store', 'api.v1.developer.submissions.assets.store'], true) && is_array($operation->responses)) {
+                    foreach ($operation->responses as $response) {
+                        if ($response instanceof OpenApiResponse && (int) $response->code === 200) {
+                            $response
+                                ->setCode(201)
+                                ->setDescription(
+                                    $routeName === 'api.v1.developer.games.store'
+                                        ? 'Game metadata, initial v1.0.0 version, and Draft submission created.'
+                                        : 'Private submission asset uploaded and persisted.',
+                                );
+                        }
+                    }
+                }
+
+                if (in_array($routeName, [
+                    'api.v1.developer.submissions.show',
+                    'api.v1.developer.submissions.update',
+                    'api.v1.developer.submissions.destroy',
+                    'api.v1.developer.submissions.assets.store',
+                    'api.v1.developer.submissions.assets.destroy',
+                    'api.v1.developer.submissions.declaration.upsert',
+                    'api.v1.developer.submissions.submit',
+                ], true)) {
+                    $operation->addResponse(
+                        OpenApiResponse::make(404)
+                            ->setDescription('Submission or scoped asset record not found.')
+                            ->setContent('application/json', $errorSchema),
+                    );
+                }
+
+                if (in_array($routeName, [
+                    'api.v1.developer.submissions.update',
+                    'api.v1.developer.submissions.destroy',
+                    'api.v1.developer.submissions.assets.store',
+                    'api.v1.developer.submissions.assets.destroy',
+                    'api.v1.developer.submissions.declaration.upsert',
+                    'api.v1.developer.submissions.submit',
+                ], true)) {
+                    $operation->addResponse(
+                        OpenApiResponse::make(409)
+                            ->setDescription('Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, or INVALID_STATUS_TRANSITION).')
+                            ->setContent('application/json', $errorSchema),
+                    );
+                }
+
+                if ($routeName === 'api.v1.developer.submissions.submit') {
+                    $validationErrorsSchema = Schema::fromType(
+                        (new ObjectType)
+                            ->addProperty('message', new StringType)
+                            ->addProperty('errors', new ObjectType)
+                            ->setRequired(['message', 'errors']),
+                    );
+
+                    $operation->addResponse(
+                        OpenApiResponse::make(422)
+                            ->setDescription('Minimum submission completeness or active content declaration requirements not met.')
+                            ->setContent('application/json', $validationErrorsSchema),
+                    );
+                }
+
+                if ($routeName === 'api.v1.assets.stream') {
+                    $operation
+                        ->addResponse(
+                            OpenApiResponse::make(200)
+                                ->setDescription('Binary private asset stream with nosniff and private no-store cache headers.')
+                                ->setContent('application/octet-stream', Schema::fromType((new StringType)->format('binary'))),
+                        )
+                        ->addResponse(
+                            OpenApiResponse::make(206)
+                                ->setDescription('Partial binary asset content stream for HTTP Range requests.')
+                                ->setContent('application/octet-stream', Schema::fromType((new StringType)->format('binary'))),
+                        )
+                        ->addResponse(
+                            OpenApiResponse::make(404)
+                                ->setDescription('Asset metadata or underlying storage file not found.')
                                 ->setContent('application/json', $errorSchema),
                         );
                 }

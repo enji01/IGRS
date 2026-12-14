@@ -54,6 +54,7 @@ class MasterAndDemoSeederTest extends TestCase
 
         // Soft-delete developer user & profile, then re-run seeder to confirm recovery without duplicate entry
         $demoDeveloper = User::query()
+            ->with('developerProfile')
             ->whereHas('roles', fn ($q) => $q->where('slug', 'developer'))
             ->firstOrFail();
         $demoDeveloper->developerProfile?->delete();
@@ -64,6 +65,7 @@ class MasterAndDemoSeederTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'test@example.com']);
 
         $restoredDeveloper = User::query()
+            ->with(['roles', 'developerProfile'])
             ->whereHas('roles', fn ($q) => $q->where('slug', 'developer'))
             ->first();
 
