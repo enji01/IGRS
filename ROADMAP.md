@@ -25,9 +25,9 @@
 - [x] **E1-S3** *(Depends: E1-S2)* **[Covers: FR-04, RULE-07, RULE-12]** — Pendaftaran Profil Developer (`/developer/register`) dan Antrean Verifikasi Developer oleh Admin (`/admin/developers`) sebagai gerbang izin submit beserta pencatatan log audit — *(Prasasti: `docs/epics/epic-01-developer-verification.md`)*.
   - [x] **E1-S3a** Backend Developer Profile Registration, Admin Verification Queue API, Role Grant & OpenAPI Contract (Issue #7)
   - [x] **E1-S3b** Frontend Next.js `/developer/register`, `/admin/developers` UI & BFF Route Handlers (Issue #9)
-- [ ] **E1-S4** *(Depends: E1-S3)* **[Covers: FR-05, FR-06, RULE-09, RULE-10, RULE-11, RULE-12]** — *3-Step Game Submission Wizard* (`/developer/submissions/[id]/edit`: info game & *changelog*, upload aset privat terotorisasi RBAC, deklarasi konten), simpan *Draft*, *Hard Delete* khusus *Draft*, dan tombol *Submit* — *(Prasasti: `docs/epics/epic-01-game-submission.md`)*.
+- [x] **E1-S4** *(Depends: E1-S3)* **[Covers: FR-05, FR-06, RULE-09, RULE-10, RULE-11, RULE-12]** — *3-Step Game Submission Wizard* (`/developer/submissions/[id]/edit`: info game & *changelog*, upload aset privat terotorisasi RBAC, deklarasi konten), simpan *Draft*, *Hard Delete* khusus *Draft*, dan tombol *Submit* — *(Prasasti: `docs/epics/epic-01-game-submission.md`)*.
   - [x] **E1-S4a** Backend Game Draft, Submission Wizard API, Private Asset Storage/Streaming, Content Declaration, Submit State Machine & OpenAPI Contract (Issue #11)
-  - [ ] **E1-S4b** Frontend Next.js `/developer/games`, *3-Step Submission Wizard* (`/developer/submissions/[id]/edit`) & BFF/Upload Layer *(Backlog)*
+  - [x] **E1-S4b** Frontend Next.js `/developer/games`, *3-Step Submission Wizard* (`/developer/submissions/[id]/edit`) & BFF/Upload Layer (Issue #13)
 - **🏁 Checkpoint Demo Epik 1:** Pengguna dapat mendaftar & login sesuai peran, Admin dapat menyetujui profil Developer baru, dan Developer terverifikasi dapat menyimpan *Draft*, mengunggah screenshot/video ke penyimpanan privat, serta menekan *Submit* pengajuan game.
 
 ---

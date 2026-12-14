@@ -20,6 +20,21 @@ function createInitialState() {
         created_at: createdAt,
       },
       {
+        id: 50,
+        full_name: "Demo Developer",
+        username: "demo_dev",
+        email: "developer@example.com",
+        password: "Password123",
+        profile_picture: null,
+        account_status: "active",
+        email_verified_at: createdAt,
+        roles: [
+          { id: 1, slug: "player", name: "Player" },
+          { id: 2, slug: "developer", name: "Developer" },
+        ],
+        created_at: createdAt,
+      },
+      {
         id: 99,
         full_name: "Sari Admin",
         username: "sari_admin",
@@ -53,7 +68,144 @@ function createInitialState() {
         created_at: createdAt,
         updated_at: createdAt,
       },
+      {
+        id: 50,
+        user_id: 50,
+        studio_name: "Nusantara Verified Studio",
+        country: "Indonesia",
+        website_url: "https://nusantara.example.com/",
+        contact_email: "dev@nusantara.id",
+        contact_phone: "+62-812-0000",
+        supporting_document_note: "Verified studio.",
+        verification_status: "verified",
+        verified_by: 99,
+        verified_at: createdAt,
+        rejection_reason: null,
+        deleted_at: null,
+        created_at: createdAt,
+        updated_at: createdAt,
+      },
     ],
+    genres: [
+      { id: 1, slug: "action", name: "Action" },
+      { id: 2, slug: "rpg", name: "RPG" },
+    ],
+    platforms: [
+      { id: 1, slug: "pc", name: "PC" },
+      { id: 2, slug: "android", name: "Android" },
+    ],
+    classificationIndicators: [
+      {
+        id: 1,
+        code: "violence",
+        name: "Kekerasan",
+        description: "Adegan pertarungan dalam permainan.",
+        sort_order: 1,
+        is_active: true,
+        default_min_age_category: { id: 4, code: "13+", name: "13+", min_age: 13 },
+      },
+      {
+        id: 2,
+        code: "strong_language",
+        name: "Bahasa Kasar",
+        description: "Dialog bernada kasar dalam teks atau audio.",
+        sort_order: 2,
+        is_active: true,
+        default_min_age_category: { id: 4, code: "13+", name: "13+", min_age: 13 },
+      },
+    ],
+    submissions: [
+      {
+        id: 500,
+        game_id: 500,
+        developer_profile_id: 50,
+        submitted_by: 50,
+        title: "Pendekarverified Draft",
+        slug: "pendekarverified-draft",
+        description: "Game aksi siap kirim milik studio terverifikasi untuk E2E submit.",
+        publisher_name: "Nusantara Pub",
+        game_mode: "single_player",
+        primary_language: "Indonesian",
+        genre_ids: [1],
+        platform_ids: [1],
+        version_number: "1.0.0",
+        changelog: "Initial verified build",
+        attempt_number: 1,
+        status: "draft",
+        submitted_at: null,
+        created_at: createdAt,
+        updated_at: createdAt,
+        assets: [
+          {
+            id: 901,
+            submission_id: 500,
+            asset_type: "cover",
+            visibility: "private",
+            original_filename: "cover.png",
+            mime_type: "image/png",
+            file_size_bytes: 67,
+            sort_order: 0,
+            stream_url: `http://127.0.0.1:${PORT}/api/v1/assets/901`,
+            bytes: Buffer.from(
+              "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=",
+              "base64",
+            ),
+          },
+          {
+            id: 902,
+            submission_id: 500,
+            asset_type: "screenshot",
+            visibility: "private",
+            original_filename: "shot1.png",
+            mime_type: "image/png",
+            file_size_bytes: 67,
+            sort_order: 0,
+            stream_url: `http://127.0.0.1:${PORT}/api/v1/assets/902`,
+            bytes: Buffer.from(
+              "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=",
+              "base64",
+            ),
+          },
+        ],
+        content_declaration: {
+          id: 701,
+          submission_id: 500,
+          declared_by: 50,
+          additional_notes: "Lengkap.",
+          confirmed_accurate: true,
+          declared_at: createdAt,
+          details: [
+            { id: 801, indicator_id: 1, is_present: false, severity: "none", developer_notes: null },
+            { id: 802, indicator_id: 2, is_present: false, severity: "none", developer_notes: null },
+          ],
+        },
+      },
+      {
+        id: 501,
+        game_id: 501,
+        developer_profile_id: 50,
+        submitted_by: 50,
+        title: "Draft Uji Hapus",
+        slug: "draft-uji-hapus",
+        description: "Draft sementara untuk menguji penghapusan permanen di E2E.",
+        publisher_name: null,
+        game_mode: "single_player",
+        primary_language: "Indonesian",
+        genre_ids: [1],
+        platform_ids: [1],
+        version_number: "1.0.0",
+        changelog: null,
+        attempt_number: 1,
+        status: "draft",
+        submitted_at: null,
+        created_at: createdAt,
+        updated_at: createdAt,
+        assets: [],
+        content_declaration: null,
+      },
+    ],
+    nextSubmissionId: 600,
+    nextAssetId: 1000,
     tokens: new Map(),
     nextId: 2,
     nextProfileId: 2,
@@ -160,6 +312,63 @@ function readBody(req) {
       }
     });
   });
+}
+
+function readRawBuffer(req) {
+  return new Promise((resolve) => {
+    const chunks = [];
+    req.on("data", (chunk) => chunks.push(chunk));
+    req.on("end", () => resolve(Buffer.concat(chunks)));
+  });
+}
+
+function serializeSubmission(sub) {
+  return {
+    id: sub.id,
+    game_version_id: sub.game_id,
+    parent_submission_id: null,
+    submitted_by: sub.submitted_by,
+    attempt_number: sub.attempt_number,
+    status: sub.status,
+    submitted_at: sub.submitted_at,
+    created_at: sub.created_at,
+    updated_at: sub.updated_at,
+    game_version: {
+      id: sub.game_id,
+      game_id: sub.game_id,
+      version_number: sub.version_number,
+      update_type: "initial_release",
+      changelog: sub.changelog,
+      is_published_version: false,
+      published_at: null,
+      game: {
+        id: sub.game_id,
+        developer_profile_id: sub.developer_profile_id,
+        title: sub.title,
+        slug: sub.slug,
+        description: sub.description,
+        publisher_name: sub.publisher_name,
+        game_mode: sub.game_mode,
+        primary_language: sub.primary_language,
+        release_status: "unreleased",
+        release_date: null,
+        genres: state.genres.filter((g) => sub.genre_ids.includes(g.id)),
+        platforms: state.platforms.filter((p) => sub.platform_ids.includes(p.id)),
+      },
+    },
+    assets: sub.assets.map((a) => ({
+      id: a.id,
+      submission_id: a.submission_id,
+      asset_type: a.asset_type,
+      visibility: a.visibility,
+      original_filename: a.original_filename,
+      mime_type: a.mime_type,
+      file_size_bytes: a.file_size_bytes,
+      sort_order: a.sort_order,
+      stream_url: a.stream_url,
+    })),
+    content_declaration: sub.content_declaration,
+  };
 }
 
 function resolveBearerUser(req) {
@@ -720,6 +929,347 @@ const server = http.createServer(async (req, res) => {
       message: "Developer verification decision recorded successfully.",
       data: serializeDeveloperProfile(target, true),
     });
+  }
+
+  if (req.method === "GET" && pathname === "/api/v1/developer/taxonomies") {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    return sendJson(res, 200, {
+      message: "Developer taxonomies retrieved successfully.",
+      data: {
+        genres: state.genres,
+        platforms: state.platforms,
+        classification_indicators: state.classificationIndicators,
+      },
+    });
+  }
+
+  if (req.method === "GET" && pathname === "/api/v1/developer/games") {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    const profile = state.developerProfiles.find(
+      (p) => p.user_id === user.id && !p.deleted_at,
+    );
+    const statusFilter = reqUrl.searchParams.get("status");
+    const owned = profile
+      ? state.submissions.filter(
+          (s) =>
+            s.developer_profile_id === profile.id &&
+            (!statusFilter || s.status === statusFilter),
+        )
+      : [];
+    const data = owned.map((sub) => ({
+      id: sub.game_id,
+      developer_profile_id: sub.developer_profile_id,
+      title: sub.title,
+      slug: sub.slug,
+      description: sub.description,
+      publisher_name: sub.publisher_name,
+      game_mode: sub.game_mode,
+      primary_language: sub.primary_language,
+      release_status: "unreleased",
+      release_date: null,
+      genres: state.genres.filter((g) => sub.genre_ids.includes(g.id)),
+      platforms: state.platforms.filter((p) => sub.platform_ids.includes(p.id)),
+      latest_submission: {
+        id: sub.id,
+        game_version_id: sub.game_id,
+        version_number: sub.version_number,
+        attempt_number: sub.attempt_number,
+        status: sub.status,
+        assets_count: sub.assets.length,
+        submitted_at: sub.submitted_at,
+        created_at: sub.created_at,
+        updated_at: sub.updated_at,
+      },
+    }));
+    return sendJson(res, 200, {
+      data,
+      links: { first: null, last: null, prev: null, next: null },
+      meta: { current_page: 1, last_page: 1, per_page: 15, total: data.length },
+    });
+  }
+
+  if (req.method === "POST" && pathname === "/api/v1/developer/games") {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    const profile = state.developerProfiles.find(
+      (p) => p.user_id === user.id && !p.deleted_at,
+    );
+    if (!profile) {
+      return sendJson(res, 403, {
+        message: "Developer studio profile required.",
+        code: "DEVELOPER_PROFILE_REQUIRED",
+      });
+    }
+    const body = await readBody(req);
+    const now = new Date().toISOString();
+    const id = state.nextSubmissionId++;
+    const sub = {
+      id,
+      game_id: id,
+      developer_profile_id: profile.id,
+      submitted_by: user.id,
+      title: String(body.title || "Draft Game"),
+      slug: `game-${id}`,
+      description: String(body.description || ""),
+      publisher_name: body.publisher_name || null,
+      game_mode: body.game_mode || "single_player",
+      primary_language: body.primary_language || "Indonesian",
+      genre_ids: Array.isArray(body.genre_ids) ? body.genre_ids : [1],
+      platform_ids: Array.isArray(body.platform_ids) ? body.platform_ids : [1],
+      version_number: body.version_number || "1.0.0",
+      changelog: body.changelog || null,
+      attempt_number: 1,
+      status: "draft",
+      submitted_at: null,
+      created_at: now,
+      updated_at: now,
+      assets: [],
+      content_declaration: null,
+    };
+    state.submissions.unshift(sub);
+    return sendJson(res, 201, {
+      message: "Game draft created successfully.",
+      data: serializeSubmission(sub),
+    });
+  }
+
+  const subMatch = pathname.match(/^\/api\/v1\/developer\/submissions\/(\d+)$/);
+  if (subMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    const subId = Number(subMatch[1]);
+    const subIndex = state.submissions.findIndex((s) => s.id === subId);
+    if (subIndex === -1) {
+      return sendJson(res, 404, { message: "Submission not found." });
+    }
+    const sub = state.submissions[subIndex];
+    const profile = state.developerProfiles.find(
+      (p) => p.user_id === user.id && !p.deleted_at,
+    );
+    if (!profile || sub.developer_profile_id !== profile.id) {
+      return sendJson(res, 403, {
+        message: "Forbidden.",
+        code: "SUBMISSION_ACCESS_FORBIDDEN",
+      });
+    }
+    if (req.method === "GET") {
+      return sendJson(res, 200, {
+        message: "OK",
+        data: serializeSubmission(sub),
+      });
+    }
+    if (req.method === "PATCH") {
+      if (sub.status !== "draft") {
+        return sendJson(res, 409, {
+          message: "Only draft submissions may be modified.",
+          code: "SUBMISSION_LOCKED",
+        });
+      }
+      const body = await readBody(req);
+      if (body.title !== undefined) sub.title = String(body.title);
+      if (body.description !== undefined) sub.description = String(body.description);
+      if (body.version_number !== undefined) sub.version_number = String(body.version_number);
+      sub.updated_at = new Date().toISOString();
+      return sendJson(res, 200, {
+        message: "Updated.",
+        data: serializeSubmission(sub),
+      });
+    }
+    if (req.method === "DELETE") {
+      if (sub.status !== "draft") {
+        return sendJson(res, 409, {
+          message: "Only draft submissions may be permanently deleted.",
+          code: "DRAFT_DELETE_FORBIDDEN",
+        });
+      }
+      state.submissions.splice(subIndex, 1);
+      return sendJson(res, 200, { message: "Draft deleted." });
+    }
+  }
+
+  const subAssetsMatch = pathname.match(
+    /^\/api\/v1\/developer\/submissions\/(\d+)\/assets$/,
+  );
+  if (req.method === "POST" && subAssetsMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    const sub = state.submissions.find((s) => s.id === Number(subAssetsMatch[1]));
+    if (!sub) return sendJson(res, 404, { message: "Submission not found." });
+    if (sub.status !== "draft") {
+      return sendJson(res, 409, {
+        message: "Submission locked.",
+        code: "SUBMISSION_LOCKED",
+      });
+    }
+    const rawBuf = await readRawBuffer(req);
+    const form = await new Response(rawBuf, { headers: req.headers }).formData();
+    const assetType = String(form.get("asset_type") || "screenshot");
+    const file = form.get("file");
+    const bytes =
+      file && typeof file !== "string"
+        ? Buffer.from(await file.arrayBuffer())
+        : Buffer.from("mock");
+    const assetId = state.nextAssetId++;
+    const asset = {
+      id: assetId,
+      submission_id: sub.id,
+      asset_type: assetType,
+      visibility: "private",
+      original_filename:
+        file && typeof file !== "string" ? file.name : "asset.png",
+      mime_type:
+        file && typeof file !== "string" && file.type
+          ? file.type
+          : "image/png",
+      file_size_bytes: bytes.length,
+      sort_order: Number(form.get("sort_order") || 0),
+      stream_url: `http://127.0.0.1:${PORT}/api/v1/assets/${assetId}`,
+      bytes,
+    };
+    sub.assets.push(asset);
+    return sendJson(res, 201, {
+      message: "Asset uploaded.",
+      data: {
+        id: asset.id,
+        submission_id: asset.submission_id,
+        asset_type: asset.asset_type,
+        visibility: asset.visibility,
+        original_filename: asset.original_filename,
+        mime_type: asset.mime_type,
+        file_size_bytes: asset.file_size_bytes,
+        sort_order: asset.sort_order,
+        stream_url: asset.stream_url,
+      },
+    });
+  }
+
+  const subAssetDelMatch = pathname.match(
+    /^\/api\/v1\/developer\/submissions\/(\d+)\/assets\/(\d+)$/,
+  );
+  if (req.method === "DELETE" && subAssetDelMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    const sub = state.submissions.find((s) => s.id === Number(subAssetDelMatch[1]));
+    if (!sub) return sendJson(res, 404, { message: "Not found." });
+    const idx = sub.assets.findIndex((a) => a.id === Number(subAssetDelMatch[2]));
+    if (idx === -1) return sendJson(res, 404, { message: "Asset not found." });
+    sub.assets.splice(idx, 1);
+    return sendJson(res, 200, { message: "Asset deleted." });
+  }
+
+  const subDeclMatch = pathname.match(
+    /^\/api\/v1\/developer\/submissions\/(\d+)\/declaration$/,
+  );
+  if (req.method === "PUT" && subDeclMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    const sub = state.submissions.find((s) => s.id === Number(subDeclMatch[1]));
+    if (!sub) return sendJson(res, 404, { message: "Not found." });
+    const body = await readBody(req);
+    sub.content_declaration = {
+      id: sub.id,
+      submission_id: sub.id,
+      declared_by: user.id,
+      additional_notes: body.additional_notes || null,
+      confirmed_accurate: Boolean(body.confirmed_accurate),
+      declared_at: body.confirmed_accurate ? new Date().toISOString() : null,
+      details: Array.isArray(body.details)
+        ? body.details.map((d, i) => ({
+            id: i + 1,
+            indicator_id: Number(d.indicator_id),
+            is_present: Boolean(d.is_present),
+            severity: d.is_present ? d.severity : "none",
+            developer_notes: d.developer_notes || null,
+          }))
+        : [],
+    };
+    return sendJson(res, 200, {
+      message: "Declaration saved.",
+      data: sub.content_declaration,
+    });
+  }
+
+  const subSubmitMatch = pathname.match(
+    /^\/api\/v1\/developer\/submissions\/(\d+)\/submit$/,
+  );
+  if (req.method === "POST" && subSubmitMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    const profile = state.developerProfiles.find(
+      (p) => p.user_id === user.id && !p.deleted_at,
+    );
+    if (!profile || profile.verification_status !== "verified" || !hasRole(user, "developer")) {
+      return sendJson(res, 403, {
+        message: "Only verified developer studios may submit.",
+        code: "DEVELOPER_NOT_VERIFIED",
+      });
+    }
+    const sub = state.submissions.find((s) => s.id === Number(subSubmitMatch[1]));
+    if (!sub) return sendJson(res, 404, { message: "Not found." });
+    if (sub.status !== "draft") {
+      return sendJson(res, 409, {
+        message: "Invalid transition.",
+        code: "INVALID_STATUS_TRANSITION",
+      });
+    }
+    sub.status = "submitted";
+    sub.submitted_at = new Date().toISOString();
+    return sendJson(res, 200, {
+      message: "Submitted.",
+      data: serializeSubmission(sub),
+    });
+  }
+
+  const assetStreamMatch = pathname.match(/^\/api\/v1\/assets\/(\d+)$/);
+  if (req.method === "GET" && assetStreamMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    const assetId = Number(assetStreamMatch[1]);
+    let found = null;
+    for (const s of state.submissions) {
+      const a = s.assets.find((item) => item.id === assetId);
+      if (a) {
+        found = a;
+        break;
+      }
+    }
+    if (!found) {
+      return sendJson(res, 404, {
+        message: "Asset not found.",
+        code: "ASSET_FILE_MISSING",
+      });
+    }
+    const buf = found.bytes || Buffer.from("asset");
+    const range = req.headers.range;
+    if (range) {
+      const m = String(range).match(/^bytes=(\d+)-(\d*)$/);
+      if (!m) {
+        res.writeHead(416, { "Content-Range": `bytes */${buf.length}` });
+        return res.end();
+      }
+      const start = Number(m[1]);
+      const end = m[2] ? Math.min(Number(m[2]), buf.length - 1) : buf.length - 1;
+      const slice = buf.subarray(start, end + 1);
+      res.writeHead(206, {
+        "Content-Type": found.mime_type,
+        "Content-Range": `bytes ${start}-${end}/${buf.length}`,
+        "Accept-Ranges": "bytes",
+        "Content-Length": String(slice.length),
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "private, no-store, must-revalidate",
+      });
+      return res.end(slice);
+    }
+    res.writeHead(200, {
+      "Content-Type": found.mime_type,
+      "Accept-Ranges": "bytes",
+      "Content-Length": String(buf.length),
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "private, no-store, must-revalidate",
+    });
+    return res.end(buf);
   }
 
   return sendJson(res, 404, { message: "Not Found." });

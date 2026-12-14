@@ -168,17 +168,26 @@ async function DashboardGate() {
                   status={user.developer_profile.verification_status}
                 />
               </div>
-              <Link
-                href="/developer/register"
-                className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-sm text-sm font-semibold text-brand-primary hover:text-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
-              >
-                <span>
-                  {user.developer_profile.verification_status === "rejected"
-                    ? "Perbaiki & Ajukan Ulang"
-                    : "Kelola Profil Studio"}
-                </span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
+              <div className="flex flex-wrap items-center gap-4">
+                <Link
+                  href="/developer/register"
+                  className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-sm text-sm font-semibold text-brand-primary hover:text-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+                >
+                  <span>
+                    {user.developer_profile.verification_status === "rejected"
+                      ? "Perbaiki & Ajukan Ulang"
+                      : "Kelola Profil Studio"}
+                  </span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/developer/games"
+                  className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-sm text-sm font-semibold text-brand-primary hover:text-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+                >
+                  <span>Pengajuan Game</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
             </div>
           ) : (
             <div className="space-y-3">
@@ -236,9 +245,12 @@ async function DashboardGate() {
               Aktivitas Pengajuan &amp; Evaluasi Game
             </h2>
             <p className="text-sm leading-relaxed text-ink-secondary">
-              Belum ada antrean pengajuan atau evaluasi game pada sesi ini. Modul
-              pengajuan game, pra-analisis AI, dan workbench evaluator akan tersedia
-              pada Epik 2 dan Epik 3.
+              Studio terdaftar dapat menyusun draft dan mengajukan game melalui{" "}
+              <Link href="/developer/games" className="font-semibold text-brand-primary hover:underline">
+                Daftar Pengajuan Game
+              </Link>
+              . Modul pra-analisis AI dan workbench evaluator akan tersedia pada
+              Epik 2.
             </p>
           </div>
         </div>

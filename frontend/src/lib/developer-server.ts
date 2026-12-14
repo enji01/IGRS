@@ -7,6 +7,12 @@ import type {
   AdminDeveloperQueueResponse,
   DeveloperProfile,
 } from "@/lib/validators/developer";
+import {
+  rewriteSubmissionAssetUrls,
+  type DeveloperGamesResponse,
+  type SubmissionDetail,
+  type TaxonomiesData,
+} from "@/lib/validators/submission";
 
 export type SessionInvalidReason = "expired" | "suspended" | "unverified";
 
@@ -223,5 +229,323 @@ export async function fetchAdminDeveloperQueuePageState(): Promise<AdminDevelope
     message:
       upstream.data?.message ??
       "Gagal memuat antrean verifikasi studio developer dari server.",
+  };
+}
+
+export type DeveloperGamesPageResult =
+  | { status: "unauthenticated" }
+  | { status: "invalid"; reason: SessionInvalidReason }
+  | { status: "no_profile" }
+  | { status: "archived"; message: string }
+  | { status: "error"; message: string }
+  | {
+      status: "ready";
+      profileStatus: DeveloperProfile["verification_status"];
+      games: DeveloperGamesResponse;
+    };
+
+export type SubmissionNewPageResult =
+  | { status: "unauthenticated" }
+  | { status: "invalid"; reason: SessionInvalidReason }
+  | { status: "no_profile" }
+  | { status: "archived"; message: string }
+  | { status: "error"; message: string }
+  | {
+      status: "ready";
+      profileStatus: DeveloperProfile["verification_status"];
+      taxonomies: TaxonomiesData;
+    };
+
+export type SubmissionWizardPageResult =
+  | { status: "unauthenticated" }
+  | { status: "invalid"; reason: SessionInvalidReason }
+  | { status: "forbidden"; message: string }
+  | { status: "not_found" }
+  | { status: "error"; message: string }
+  | {
+      status: "ready";
+      submission: SubmissionDetail;
+      taxonomies: TaxonomiesData;
+      isVerifiedDeveloper: boolean;
+      studioStatus: DeveloperProfile["verification_status"] | "none";
+    };
+
+/**
+ * Resolves authenticated user + registered developer studio guard via /developer/profile (C3).
+ */
+async function resolveDeveloperAccessContext() {
+  const session = await getCurrentUserSession();
+
+  if (session.status === "unauthenticated") {
+    return { status: "unauthenticated" as const };
+  }
+  if (session.status === "invalid") {
+    return { status: "invalid" as const, reason: session.reason };
+  }
+  if (session.status === "error") {
+    return {
+      status: "error" as const,
+      message: "Gagal memuat sesi pengguna. Silakan coba muat ulang halaman.",
+    };
+  }
+
+  const cookieStore = await cookies();
+  const token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
+  if (!token) {
+    return { status: "unauthenticated" as const };
+  }
+
+  const profileRes = await callLaravelApi<UpstreamDeveloperProfilePayload>(
+    "/api/v1/developer/profile",
+    { method: "GET", token },
+  );
+
+  if (profileRes.ok && profileRes.data?.data) {
+    return {
+      status: "ok" as const,
+      token,
+      user: session.user,
+      profile: profileRes.data.data,
+    };
+  }
+
+  if (profileRes.status === 401) {
+    return { status: "invalid" as const, reason: "expired" as const };
+  }
+  if (profileRes.status === 403 && isSessionInvalidationCode(profileRes.data?.code)) {
+    return {
+      status: "invalid" as const,
+      reason: mapInvalidAccountReason(profileRes.data?.code),
+    };
+  }
+  if (profileRes.status === 404) {
+    return { status: "no_profile" as const };
+  }
+  if (
+    profileRes.status === 409 &&
+    profileRes.data?.code === "DEVELOPER_PROFILE_ARCHIVED"
+  ) {
+    return {
+      status: "archived" as const,
+      message:
+        profileRes.data.message ??
+        "Profil studio developer Anda sedang diarsipkan.",
+    };
+  }
+
+  return {
+    status: "error" as const,
+    message:
+      profileRes.data?.message ??
+      "Gagal memverifikasi status profil studio developer.",
+  };
+}
+
+export async function fetchDeveloperGamesPageState(params: {
+  status?: string;
+  page?: number;
+} = {}): Promise<DeveloperGamesPageResult> {
+  const ctx = await resolveDeveloperAccessContext();
+  if (ctx.status !== "ok") {
+    return ctx;
+  }
+
+  const query = new URLSearchParams();
+  if (params.status && params.status !== "all") {
+    query.set("status", params.status);
+  }
+  if (params.page && params.page > 1) {
+    query.set("page", String(params.page));
+  }
+  const suffix = query.toString() ? `?${query.toString()}` : "";
+
+  const upstream = await callLaravelApi<
+    DeveloperGamesResponse & { message?: string; code?: string }
+  >(`/api/v1/developer/games${suffix}`, { method: "GET", token: ctx.token });
+
+  if (upstream.ok && Array.isArray(upstream.data?.data) && upstream.data?.meta) {
+    return {
+      status: "ready",
+      profileStatus: ctx.profile.verification_status,
+      games: {
+        data: upstream.data.data,
+        links: upstream.data.links,
+        meta: upstream.data.meta,
+      },
+    };
+  }
+
+  if (upstream.status === 401) {
+    return { status: "invalid", reason: "expired" };
+  }
+  if (upstream.status === 403 && isSessionInvalidationCode(upstream.data?.code)) {
+    return {
+      status: "invalid",
+      reason: mapInvalidAccountReason(upstream.data?.code),
+    };
+  }
+
+  return {
+    status: "error",
+    message:
+      upstream.data?.message ?? "Gagal memuat daftar pengajuan game studio Anda.",
+  };
+}
+
+export async function fetchSubmissionNewPageState(): Promise<SubmissionNewPageResult> {
+  const ctx = await resolveDeveloperAccessContext();
+  if (ctx.status !== "ok") {
+    return ctx;
+  }
+
+  const upstream = await callLaravelApi<{
+    message?: string;
+    code?: string;
+    data?: TaxonomiesData;
+  }>("/api/v1/developer/taxonomies", { method: "GET", token: ctx.token });
+
+  if (upstream.ok && upstream.data?.data) {
+    return {
+      status: "ready",
+      profileStatus: ctx.profile.verification_status,
+      taxonomies: upstream.data.data,
+    };
+  }
+
+  if (upstream.status === 401) {
+    return { status: "invalid", reason: "expired" };
+  }
+  if (upstream.status === 403 && isSessionInvalidationCode(upstream.data?.code)) {
+    return {
+      status: "invalid",
+      reason: mapInvalidAccountReason(upstream.data?.code),
+    };
+  }
+
+  return {
+    status: "error",
+    message:
+      upstream.data?.message ?? "Gagal memuat data taksonomi IGRS dari server.",
+  };
+}
+
+export async function fetchSubmissionWizardState(
+  submissionId: string,
+): Promise<SubmissionWizardPageResult> {
+  if (!/^\d+$/.test(submissionId)) {
+    return { status: "not_found" };
+  }
+
+  const session = await getCurrentUserSession();
+  if (session.status === "unauthenticated") {
+    return { status: "unauthenticated" };
+  }
+  if (session.status === "invalid") {
+    return { status: "invalid", reason: session.reason };
+  }
+  if (session.status === "error") {
+    return {
+      status: "error",
+      message: "Gagal memuat sesi pengguna. Silakan coba muat ulang halaman.",
+    };
+  }
+
+  const cookieStore = await cookies();
+  const token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
+  if (!token) {
+    return { status: "unauthenticated" };
+  }
+
+  const [submissionRes, taxonomiesRes, profileRes] = await Promise.all([
+    callLaravelApi<{ message?: string; code?: string; data?: SubmissionDetail }>(
+      `/api/v1/developer/submissions/${submissionId}`,
+      { method: "GET", token },
+    ),
+    callLaravelApi<{ message?: string; code?: string; data?: TaxonomiesData }>(
+      "/api/v1/developer/taxonomies",
+      { method: "GET", token },
+    ),
+    callLaravelApi<UpstreamDeveloperProfilePayload>(
+      "/api/v1/developer/profile",
+      { method: "GET", token },
+    ),
+  ]);
+
+  if (
+    submissionRes.status === 401 ||
+    taxonomiesRes.status === 401 ||
+    profileRes.status === 401
+  ) {
+    return { status: "invalid", reason: "expired" };
+  }
+
+  if (submissionRes.status === 403) {
+    if (isSessionInvalidationCode(submissionRes.data?.code)) {
+      return {
+        status: "invalid",
+        reason: mapInvalidAccountReason(submissionRes.data?.code),
+      };
+    }
+    return {
+      status: "forbidden",
+      message:
+        submissionRes.data?.message ??
+        "Anda tidak memiliki izin untuk mengakses pengajuan ini.",
+    };
+  }
+
+  if (
+    profileRes.status === 403 &&
+    isSessionInvalidationCode(profileRes.data?.code)
+  ) {
+    return {
+      status: "invalid",
+      reason: mapInvalidAccountReason(profileRes.data?.code),
+    };
+  }
+
+  if (submissionRes.status === 404) {
+    return { status: "not_found" };
+  }
+
+  if (
+    !submissionRes.ok ||
+    !submissionRes.data?.data ||
+    !taxonomiesRes.ok ||
+    !taxonomiesRes.data?.data
+  ) {
+    return {
+      status: "error",
+      message:
+        submissionRes.data?.message ??
+        taxonomiesRes.data?.message ??
+        "Gagal memuat detail pengajuan game dari server.",
+    };
+  }
+
+  if (!profileRes.ok && profileRes.status !== 404) {
+    return {
+      status: "error",
+      message:
+        profileRes.data?.message ??
+        "Gagal memverifikasi status profil studio developer.",
+    };
+  }
+
+  const profile = profileRes.ok ? profileRes.data?.data : null;
+  const hasDeveloperRole = (session.user.roles ?? []).some(
+    (role) => role.slug.toLowerCase() === "developer",
+  );
+  const studioStatus =
+    profile?.verification_status ??
+    session.user.developer_profile?.verification_status ??
+    "none";
+
+  return {
+    status: "ready",
+    submission: rewriteSubmissionAssetUrls(submissionRes.data.data),
+    taxonomies: taxonomiesRes.data.data,
+    isVerifiedDeveloper: studioStatus === "verified" && hasDeveloperRole,
+    studioStatus,
   };
 }

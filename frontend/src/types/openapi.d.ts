@@ -233,6 +233,134 @@ export interface paths {
         patch: operations["v1.developer.profile.update"];
         trace?: never;
     };
+    "/v1/developer/submissions/{submission}/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload a private asset for a Draft submission with magic-byte inspection and per-type quota enforcement */
+        post: operations["v1.developer.submissions.assets.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/developer/submissions/{submission}/assets/{asset}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Permanently delete a single asset attached to a Draft submission */
+        delete: operations["v1.developer.submissions.assets.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/developer/taxonomies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve active master genres, platforms, and IGRS content classification indicators */
+        get: operations["v1.developer.taxonomies.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/developer/games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List games owned by the authenticated developer studio with their latest submission summary
+         * @description Supports filtering by latest submission status and configurable pagination size (1-100).
+         */
+        get: operations["v1.developer.games.index"];
+        put?: never;
+        /**
+         * Create a new game metadata record, initial v1.0.0 version, and initial Draft submission atomically
+         * @description Available to any active verified account with a registered studio profile (RULE-07).
+         */
+        post: operations["v1.developer.games.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/developer/submissions/{submission}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve full wizard details for an owned submission including metadata, assets, and declaration */
+        get: operations["v1.developer.submissions.show"];
+        put?: never;
+        post?: never;
+        /** Permanently hard-delete an unsubmitted Draft submission and clean up all private storage assets (RULE-11) */
+        delete: operations["v1.developer.submissions.destroy"];
+        options?: never;
+        head?: never;
+        /** Partially update draft game metadata, taxonomy pivots, and version details while in Draft status */
+        patch: operations["v1.developer.submissions.update"];
+        trace?: never;
+    };
+    "/v1/developer/submissions/{submission}/declaration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Perform an atomic full-sync upsert of the submission content declaration and indicator details */
+        put: operations["v1.developer.submissions.declaration.upsert"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/developer/submissions/{submission}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Transition a complete Draft submission to Submitted status for verified developer studios (RULE-07, RULE-09, RULE-10) */
+        post: operations["v1.developer.submissions.submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/verify-email/{id}/{hash}": {
         parameters: {
             query?: never;
@@ -313,6 +441,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/assets/{gameAsset}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stream an authorized private submission asset with Range support and anti-sniffing security headers */
+        get: operations["v1.assets.stream"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/profile": {
         parameters: {
             query?: never;
@@ -362,6 +507,51 @@ export interface components {
          * @enum {string}
          */
         AccountStatus: "active" | "suspended";
+        /**
+         * AssetType
+         * @enum {string}
+         */
+        AssetType: "cover" | "screenshot" | "gameplay_video" | "story_video" | "trailer" | "document" | "audio";
+        /** ClassificationIndicatorResource */
+        ClassificationIndicatorResource: {
+            id: number;
+            code: string;
+            name: string;
+            description: string;
+            sort_order: number;
+            is_active: boolean;
+            default_min_age_category?: {
+                id: number;
+                code: string;
+                name: string;
+                min_age: number;
+            } | null;
+        };
+        /** ContentDeclarationResource */
+        ContentDeclarationResource: {
+            id: number;
+            submission_id: number;
+            declared_by: number;
+            additional_notes: string | null;
+            confirmed_accurate: boolean;
+            declared_at: string | null;
+            details?: components["schemas"]["DeclarationDetailResource"][];
+        };
+        /**
+         * ContentSeverity
+         * @enum {string}
+         */
+        ContentSeverity: "none" | "mild" | "moderate" | "strong";
+        /** DeclarationDetailResource */
+        DeclarationDetailResource: {
+            id: number;
+            indicator_id: number;
+            is_present: boolean;
+            /** @enum {string} */
+            severity: "none" | "mild" | "moderate" | "strong";
+            developer_notes: string | null;
+            indicator?: components["schemas"]["ClassificationIndicatorResource"] | null;
+        };
         /** DeveloperProfileResource */
         DeveloperProfileResource: {
             id: number;
@@ -398,12 +588,81 @@ export interface components {
             /** Format: email */
             email: string;
         };
+        /** GameAssetResource */
+        GameAssetResource: {
+            id: number;
+            submission_id: number;
+            /** @enum {string} */
+            asset_type: "cover" | "screenshot" | "gameplay_video" | "story_video" | "trailer" | "document" | "audio";
+            /** @enum {string} */
+            visibility: "private" | "public";
+            original_filename: string;
+            mime_type: string;
+            file_size_bytes: number;
+            sort_order: number;
+            stream_url: string;
+            created_at: string | null;
+        };
+        /** GameResource */
+        GameResource: {
+            id: number;
+            developer_profile_id: number;
+            title: string;
+            slug: string;
+            description: string;
+            publisher_name: string | null;
+            game_mode: string;
+            primary_language: string;
+            /** @enum {string} */
+            release_status: "unreleased" | "released";
+            release_date: string | null;
+            genres?: components["schemas"]["GenreResource"][];
+            platforms?: components["schemas"]["PlatformResource"][];
+            latest_submission?: {
+                id: number;
+                game_version_id: number;
+                version_number: string;
+                attempt_number: number;
+                /** @enum {string} */
+                status: "draft" | "submitted" | "validation" | "ai_analysis" | "waiting_for_review" | "ai_unavailable" | "under_evaluation" | "revision_required" | "approved" | "rejected";
+                assets_count: number;
+                submitted_at: string | null;
+                created_at: string | null;
+                updated_at: string | null;
+            } | null;
+            created_at: string | null;
+            updated_at: string | null;
+        };
+        /** GameVersionResource */
+        GameVersionResource: {
+            id: number;
+            game_id: number;
+            version_number: string;
+            /** @enum {string} */
+            update_type: "initial_release" | "minor_patch" | "content_update";
+            changelog: string | null;
+            is_published_version: boolean;
+            published_at: string | null;
+            game?: components["schemas"]["GameResource"] | null;
+        };
+        /** GenreResource */
+        GenreResource: {
+            id: number;
+            slug: string;
+            name: string;
+        };
         /** LoginRequest */
         LoginRequest: {
             /** Format: email */
             email: string;
             password: string;
             device_name?: string | null;
+        };
+        /** PlatformResource */
+        PlatformResource: {
+            id: number;
+            slug: string;
+            name: string;
         };
         /** RegisterRequest */
         RegisterRequest: {
@@ -444,6 +703,40 @@ export interface components {
             contact_phone?: string | null;
             supporting_document_note?: string | null;
         };
+        /** StoreDraftGameRequest */
+        StoreDraftGameRequest: {
+            title: string;
+            description: string;
+            publisher_name?: string | null;
+            /** @enum {string} */
+            game_mode: "single_player" | "multiplayer" | "both";
+            primary_language: string;
+            genre_ids: number[];
+            platform_ids: number[];
+            version_number?: string | null;
+            changelog?: string | null;
+        };
+        /** SubmissionResource */
+        SubmissionResource: {
+            id: number;
+            game_version_id: number;
+            parent_submission_id: number | null;
+            submitted_by: number;
+            attempt_number: number;
+            /** @enum {string} */
+            status: "draft" | "submitted" | "validation" | "ai_analysis" | "waiting_for_review" | "ai_unavailable" | "under_evaluation" | "revision_required" | "approved" | "rejected";
+            submitted_at: string | null;
+            created_at: string | null;
+            updated_at: string | null;
+            game_version?: components["schemas"]["GameVersionResource"] | null;
+            assets?: components["schemas"]["GameAssetResource"][];
+            content_declaration?: components["schemas"]["ContentDeclarationResource"] | null;
+        };
+        /**
+         * SubmissionStatus
+         * @enum {string}
+         */
+        SubmissionStatus: "draft" | "submitted" | "validation" | "ai_analysis" | "waiting_for_review" | "ai_unavailable" | "under_evaluation" | "revision_required" | "approved" | "rejected";
         /** UpdateDeveloperProfileRequest */
         UpdateDeveloperProfileRequest: {
             studio_name?: string;
@@ -454,6 +747,19 @@ export interface components {
             contact_email?: string;
             contact_phone?: string | null;
             supporting_document_note?: string | null;
+        };
+        /** UpdateDraftSubmissionRequest */
+        UpdateDraftSubmissionRequest: {
+            title?: string;
+            description?: string;
+            publisher_name?: string | null;
+            /** @enum {string} */
+            game_mode?: "single_player" | "multiplayer" | "both";
+            primary_language?: string;
+            genre_ids?: number[];
+            platform_ids?: number[];
+            version_number?: string;
+            changelog?: string | null;
         };
         /** UpdatePasswordRequest */
         UpdatePasswordRequest: {
@@ -475,6 +781,27 @@ export interface components {
         UpdateUserStatusRequest: {
             account_status: components["schemas"]["AccountStatus"];
             reason?: string | null;
+        };
+        /** UploadSubmissionAssetRequest */
+        UploadSubmissionAssetRequest: {
+            asset_type: components["schemas"]["AssetType"];
+            sort_order?: number | null;
+            /**
+             * Format: binary
+             * @description Maximum file size: 51200 kilobytes.
+             */
+            file: string;
+        };
+        /** UpsertContentDeclarationRequest */
+        UpsertContentDeclarationRequest: {
+            additional_notes?: string | null;
+            confirmed_accurate: boolean;
+            details: {
+                indicator_id: number;
+                is_present: boolean;
+                severity: components["schemas"]["ContentSeverity"];
+                developer_notes?: string | null;
+            }[];
         };
         /** UserResource */
         UserResource: {
@@ -1362,6 +1689,831 @@ export interface operations {
             };
         };
     };
+    "v1.developer.submissions.assets.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The submission ID */
+                submission: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["UploadSubmissionAssetRequest"];
+            };
+        };
+        responses: {
+            /** @description Private submission asset uploaded and persisted. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["GameAssetResource"];
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Submission or scoped asset record not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, or INVALID_STATUS_TRANSITION). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.developer.submissions.assets.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The submission ID */
+                submission: number;
+                /** @description The asset ID */
+                asset: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Submission or scoped asset record not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, or INVALID_STATUS_TRANSITION). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.developer.taxonomies.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: {
+                            genres: components["schemas"]["GenreResource"][];
+                            platforms: components["schemas"]["PlatformResource"][];
+                            classification_indicators: components["schemas"]["ClassificationIndicatorResource"][];
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.developer.games.index": {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["SubmissionStatus"] | null;
+                per_page?: number | null;
+                page?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `GameResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: (components["schemas"]["GameResource"] & Record<string, never>)[];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.developer.games.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreDraftGameRequest"];
+            };
+        };
+        responses: {
+            /** @description Game metadata, initial v1.0.0 version, and Draft submission created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["SubmissionResource"];
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.developer.submissions.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The submission ID */
+                submission: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["SubmissionResource"];
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Submission or scoped asset record not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.developer.submissions.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The submission ID */
+                submission: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Submission or scoped asset record not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, or INVALID_STATUS_TRANSITION). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.developer.submissions.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The submission ID */
+                submission: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateDraftSubmissionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["SubmissionResource"];
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Submission or scoped asset record not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, or INVALID_STATUS_TRANSITION). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.developer.submissions.declaration.upsert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The submission ID */
+                submission: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertContentDeclarationRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["ContentDeclarationResource"];
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Submission or scoped asset record not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, or INVALID_STATUS_TRANSITION). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.developer.submissions.submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The submission ID */
+                submission: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["SubmissionResource"];
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Submission or scoped asset record not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, or INVALID_STATUS_TRANSITION). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Minimum submission completeness or active content declaration requirements not met. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        errors: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.auth.verify-email": {
         parameters: {
             query: {
@@ -1542,6 +2694,86 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.assets.stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The game asset ID */
+                gameAsset: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Binary private asset stream with nosniff and private no-store cache headers. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description Partial binary asset content stream for HTTP Range requests. */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Asset metadata or underlying storage file not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
             /** @description Too many requests */
             429: {
                 headers: {
