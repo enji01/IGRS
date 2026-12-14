@@ -7,8 +7,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Developer\StoreDraftGameRequest;
 use App\Http\Requests\Api\V1\Developer\UpdateDraftSubmissionRequest;
 use App\Http\Requests\Api\V1\Developer\UpsertContentDeclarationRequest;
+use App\Http\Resources\Api\V1\AiJobLogSummaryResource;
+use App\Http\Resources\Api\V1\AiResultResource;
+use App\Http\Resources\Api\V1\AuditTimelineItemResource;
 use App\Http\Resources\Api\V1\ContentDeclarationResource;
 use App\Http\Resources\Api\V1\GameResource;
+use App\Http\Resources\Api\V1\RatingDecisionResource;
 use App\Http\Resources\Api\V1\SubmissionResource;
 use App\Models\Game;
 use App\Models\Submission;
@@ -186,5 +190,31 @@ class DeveloperSubmissionController extends Controller
             'message' => 'Revision draft created successfully from parent submission.',
             'data' => new SubmissionResource($revision),
         ], Response::HTTP_CREATED);
+    }
+
+    /**
+     * Retrieve consolidated submission tracker timeline, separated AI pre-rating, decision history, and sanitized audit events.
+     */
+    public function tracker(Submission $submission): JsonResponse
+    {
+        $this->gameSubmissionService->resolveSubmissionContextOrFail($submission);
+        Gate::authorize('view', $submission);
+
+        $bundle = $this->gameSubmissionService->getSubmissionTrackerBundle($submission);
+
+        return response()->json([
+            'message' => 'Submission tracker retrieved successfully.',
+            'data' => [
+                'submission' => new SubmissionResource($bundle['submission']),
+                'ai_result' => $bundle['ai_result'] !== null
+                    ? new AiResultResource($bundle['ai_result'])
+                    : null,
+                'latest_ai_job' => $bundle['latest_ai_job'] !== null
+                    ? new AiJobLogSummaryResource($bundle['latest_ai_job'])
+                    : null,
+                'decision_history' => RatingDecisionResource::collection($bundle['decision_history']),
+                'audit_timeline' => AuditTimelineItemResource::collection($bundle['audit_timeline']),
+            ],
+        ]);
     }
 }

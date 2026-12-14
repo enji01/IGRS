@@ -18,7 +18,7 @@ class AiJobLogSummaryResource extends JsonResource
     {
         $user = $request->user();
         $canViewDiagnostics = false;
-        if ($user !== null) {
+        if ($user !== null && ! $request->routeIs('api.v1.developer.*')) {
             $user->loadMissing('roles');
             $canViewDiagnostics = $user->hasRole('admin') || $user->hasRole('evaluator');
         }

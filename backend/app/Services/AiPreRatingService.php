@@ -39,6 +39,7 @@ class AiPreRatingService
     public function __construct(
         private readonly SubmissionStateMachine $stateMachine,
         private readonly AuditLogService $auditLogService,
+        private readonly InAppNotificationService $inAppNotificationService,
     ) {}
 
     public function processSubmission(int $submissionId, string $jobUuid, int $attemptNumber): void
@@ -176,6 +177,8 @@ class AiPreRatingService
             $uncertaintyNotes = Str::limit((string) ($decoded['uncertainty_notes'] ?? ''), 5000, '...');
             $latencyMs = $this->elapsedMs($startedHr);
 
+            $gameTitle = (string) $submission->gameVersion->game->title;
+
             DB::transaction(function () use (
                 $submissionId,
                 $category,
@@ -186,6 +189,7 @@ class AiPreRatingService
                 $uncertaintyNotes,
                 $sanitizedFindings,
                 $latencyMs,
+                $gameTitle,
             ): void {
                 $locked = Submission::query()->whereKey($submissionId)->lockForUpdate()->first();
                 if (! $locked instanceof Submission || $locked->status !== SubmissionStatus::AiAnalysis) {
@@ -229,6 +233,27 @@ class AiPreRatingService
                     ],
                     metadata: self::SYSTEM_AUDIT_METADATA,
                 );
+
+                $targetSubmissionId = (int) $locked->id;
+                DB::afterCommit(function () use ($targetSubmissionId, $gameTitle, $ageCode): void {
+                    $this->inAppNotificationService->notifySubmissionDeveloperOwner(
+                        submissionId: $targetSubmissionId,
+                        eventType: 'ai_analysis_completed',
+                        title: "Pra-Analisis AI Selesai — {$gameTitle}",
+                        body: "Hasil pra-rating internal AI ({$ageCode}) tersedia untuk ditinjau pada Tracker Pengajuan.",
+                        actionUrl: "/developer/submissions/{$targetSubmissionId}",
+                        metadata: ['submission_id' => $targetSubmissionId, 'recommended_age_code' => $ageCode],
+                    );
+
+                    $this->inAppNotificationService->notifyEligibleEvaluatorsForSubmission(
+                        submissionId: $targetSubmissionId,
+                        eventType: 'submission_ready_for_review',
+                        title: "Pengajuan Baru Siap Evaluasi — {$gameTitle}",
+                        body: "Pra-analisis AI selesai ({$ageCode}). Pengajuan menunggu verifikasi manual Evaluator.",
+                        actionUrl: "/evaluator/reviews/{$targetSubmissionId}",
+                        metadata: ['submission_id' => $targetSubmissionId, 'recommended_age_code' => $ageCode],
+                    );
+                });
             });
 
             $log->forceFill([
@@ -325,6 +350,27 @@ class AiPreRatingService
                 ],
                 metadata: self::SYSTEM_AUDIT_METADATA,
             );
+
+            $targetSubmissionId = (int) $locked->id;
+            DB::afterCommit(function () use ($targetSubmissionId): void {
+                $this->inAppNotificationService->notifySubmissionDeveloperOwner(
+                    submissionId: $targetSubmissionId,
+                    eventType: 'ai_analysis_unavailable',
+                    title: 'Pra-Analisis AI Tidak Tersedia — Antrean Manual',
+                    body: 'Layanan AI tidak merespons setelah percobaan ulang; pengajuan diteruskan langsung ke Evaluator.',
+                    actionUrl: "/developer/submissions/{$targetSubmissionId}",
+                    metadata: ['submission_id' => $targetSubmissionId],
+                );
+
+                $this->inAppNotificationService->notifyEligibleEvaluatorsForSubmission(
+                    submissionId: $targetSubmissionId,
+                    eventType: 'submission_ai_unavailable',
+                    title: 'Antrean Manual Baru (AI Unavailable)',
+                    body: 'Pengajuan membutuhkan evaluasi manual penuh karena layanan pra-analisis AI tidak tersedia.',
+                    actionUrl: "/evaluator/reviews/{$targetSubmissionId}",
+                    metadata: ['submission_id' => $targetSubmissionId],
+                );
+            });
         });
 
         $updated = AiJobLog::query()
