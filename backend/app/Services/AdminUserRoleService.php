@@ -27,9 +27,14 @@ class AdminUserRoleService
     public function listUsers(array $filters = []): LengthAwarePaginator
     {
         $perPage = min(max((int) ($filters['per_page'] ?? 15), 1), 100);
+        $includeTrashed = filter_var($filters['include_trashed'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
         return User::query()
-            ->with(['roles:id,slug,name', 'developerProfile'])
+            ->when($includeTrashed, fn ($query) => $query->withTrashed())
+            ->with([
+                'roles:id,slug,name',
+                'developerProfile' => fn ($query) => $query->withTrashed(),
+            ])
             ->when(
                 is_string($filters['search'] ?? null) && trim((string) $filters['search']) !== '',
                 function ($query) use ($filters): void {
@@ -183,6 +188,103 @@ class AdminUserRoleService
     }
 
     /**
+     * Soft-delete a target user while blocking self-archive and last active verified admin deletion.
+     */
+    public function archiveUser(User $actor, User $target): User
+    {
+        return DB::transaction(function () use ($actor, $target): User {
+            $lockedUsers = $this->lockUsersForAdminMutation($actor, $target);
+            $lockedActor = $this->assertAuthorizedLockedActor($lockedUsers, $actor);
+
+            $lockedTarget = $lockedUsers->firstWhere('id', $target->id);
+            if (! $lockedTarget instanceof User || $lockedTarget->trashed()) {
+                throw new HttpResponseException(response()->json([
+                    'message' => 'Target user was not found or has already been archived.',
+                    'code' => 'USER_NOT_FOUND',
+                ], Response::HTTP_NOT_FOUND));
+            }
+
+            if ($lockedActor->is($lockedTarget)) {
+                throw ValidationException::withMessages([
+                    'user' => ['Administrators cannot archive their own account.'],
+                ]);
+            }
+
+            if ($lockedTarget->hasRole('admin') && $this->countRemainingActiveVerifiedAdmins($lockedUsers, $lockedTarget) < 1) {
+                throw ValidationException::withMessages([
+                    'user' => ['Cannot archive the last active verified administrator.'],
+                ]);
+            }
+
+            $lockedTarget->tokens()->delete();
+            $lockedTarget->delete();
+            $lockedTarget->load([
+                'roles:id,slug,name',
+                'developerProfile' => fn ($query) => $query->withTrashed(),
+            ]);
+
+            $this->auditLogService->record(
+                action: 'admin.user_archived',
+                auditable: $lockedTarget,
+                actor: $lockedActor,
+                oldValues: ['deleted_at' => null],
+                newValues: ['deleted_at' => $lockedTarget->deleted_at?->toIso8601String()],
+            );
+
+            return $lockedTarget;
+        });
+    }
+
+    /**
+     * Restore a previously soft-deleted user account using deterministic ascending row locks.
+     */
+    public function restoreUser(User $actor, int $userId): User
+    {
+        return DB::transaction(function () use ($actor, $userId): User {
+            $lockedUsers = User::withTrashed()
+                ->whereIn('id', array_values(array_unique([$actor->id, $userId])))
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+            $lockedUsers->load('roles:id,slug,name');
+
+            $lockedActor = $this->assertAuthorizedLockedActor($lockedUsers, $actor);
+            $lockedTarget = $lockedUsers->firstWhere('id', $userId);
+
+            if (! $lockedTarget instanceof User) {
+                throw new HttpResponseException(response()->json([
+                    'message' => 'User not found.',
+                    'code' => 'USER_NOT_FOUND',
+                ], Response::HTTP_NOT_FOUND));
+            }
+
+            if (! $lockedTarget->trashed()) {
+                throw new HttpResponseException(response()->json([
+                    'message' => 'User account is not archived.',
+                    'code' => 'USER_NOT_ARCHIVED',
+                ], Response::HTTP_CONFLICT));
+            }
+
+            $oldDeletedAt = $lockedTarget->deleted_at?->toIso8601String();
+            $lockedTarget->restore();
+            $lockedTarget->load([
+                'roles:id,slug,name',
+                'developerProfile' => fn ($query) => $query->withTrashed(),
+            ]);
+
+            $this->auditLogService->record(
+                action: 'admin.user_restored',
+                auditable: $lockedTarget,
+                actor: $lockedActor,
+                oldValues: ['deleted_at' => $oldDeletedAt],
+                newValues: ['deleted_at' => null],
+            );
+
+            return $lockedTarget;
+        });
+    }
+
+    /**
      * Lock the actor, target user, and all active verified admin rows in ascending primary-key order
      * inside the transaction to avoid deadlocks, stale-actor TOCTOU, and concurrent last-admin removals.
      *
@@ -219,6 +321,7 @@ class AdminUserRoleService
         $lockedActor = $lockedUsers->firstWhere('id', $actor->id);
 
         if (! $lockedActor instanceof User
+            || $lockedActor->trashed()
             || $lockedActor->account_status !== AccountStatus::Active
             || ! $lockedActor->hasVerifiedEmail()
             || ! $lockedActor->hasRole('admin')) {
@@ -238,6 +341,7 @@ class AdminUserRoleService
     {
         return $lockedUsers
             ->filter(fn (User $candidate): bool => $candidate->id !== $excludedUser->id
+                && ! $candidate->trashed()
                 && $candidate->account_status === AccountStatus::Active
                 && $candidate->email_verified_at !== null
                 && $candidate->hasRole('admin'))

@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Admin\AdminDeveloperVerificationController;
+use App\Http\Controllers\Api\V1\Admin\AdminGovernanceController;
+use App\Http\Controllers\Api\V1\Admin\AdminSettingsController;
 use App\Http\Controllers\Api\V1\Admin\AdminUserController;
 use App\Http\Controllers\Api\V1\AiResultController;
 use App\Http\Controllers\Api\V1\AssetStreamController;
@@ -227,7 +229,7 @@ Route::prefix('v1')->group(function (): void {
         });
 
     Route::prefix('admin/users')
-        ->middleware(['auth:sanctum', 'active_verified', 'role:admin'])
+        ->middleware(['auth:sanctum', 'active_verified', 'role:admin', 'throttle:api-authenticated'])
         ->group(function (): void {
             Route::get('/', [AdminUserController::class, 'index'])
                 ->name('api.v1.admin.users.index');
@@ -239,5 +241,39 @@ Route::prefix('v1')->group(function (): void {
             Route::patch('/{user}/status', [AdminUserController::class, 'updateStatus'])
                 ->whereNumber('user')
                 ->name('api.v1.admin.users.status.update');
+
+            Route::delete('/{user}', [AdminUserController::class, 'destroy'])
+                ->whereNumber('user')
+                ->name('api.v1.admin.users.destroy');
+
+            Route::post('/{userId}/restore', [AdminUserController::class, 'restore'])
+                ->whereNumber('userId')
+                ->name('api.v1.admin.users.restore');
+        });
+
+    Route::prefix('admin')
+        ->middleware(['auth:sanctum', 'active_verified', 'role:admin', 'throttle:api-authenticated'])
+        ->group(function (): void {
+            Route::get('/dashboard', [AdminGovernanceController::class, 'dashboard'])
+                ->name('api.v1.admin.dashboard');
+
+            Route::get('/audit-logs', [AdminGovernanceController::class, 'auditLogs'])
+                ->name('api.v1.admin.audit-logs.index');
+
+            Route::prefix('settings')->group(function (): void {
+                Route::get('/', [AdminSettingsController::class, 'index'])
+                    ->name('api.v1.admin.settings.index');
+
+                Route::patch('/categories/{category}', [AdminSettingsController::class, 'updateCategory'])
+                    ->whereNumber('category')
+                    ->name('api.v1.admin.settings.categories.update');
+
+                Route::post('/indicators', [AdminSettingsController::class, 'storeIndicator'])
+                    ->name('api.v1.admin.settings.indicators.store');
+
+                Route::patch('/indicators/{indicator}', [AdminSettingsController::class, 'updateIndicator'])
+                    ->whereNumber('indicator')
+                    ->name('api.v1.admin.settings.indicators.update');
+            });
         });
 });

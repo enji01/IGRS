@@ -24,6 +24,13 @@ class EnsureUserIsActiveAndVerified
             ], Response::HTTP_UNAUTHORIZED);
         }
 
+        if ($user->trashed()) {
+            return response()->json([
+                'message' => 'Your account is no longer active.',
+                'code' => 'ACCOUNT_UNAVAILABLE',
+            ], Response::HTTP_FORBIDDEN);
+        }
+
         if ($user->account_status === AccountStatus::Suspended) {
             return response()->json([
                 'message' => 'Your account has been suspended.',

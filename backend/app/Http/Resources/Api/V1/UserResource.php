@@ -38,6 +38,10 @@ class UserResource extends JsonResource
                 ];
             }),
             'created_at' => $this->created_at?->toIso8601String(),
+            'deleted_at' => $this->when(
+                $request->routeIs('api.v1.admin.*'),
+                fn (): ?string => $this->deleted_at?->toIso8601String(),
+            ),
         ];
     }
 }
