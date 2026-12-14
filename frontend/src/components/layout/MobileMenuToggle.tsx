@@ -9,11 +9,13 @@ import { LogoutButton } from "@/components/layout/LogoutButton";
 interface MobileMenuToggleProps {
   isAuthenticated: boolean;
   userName?: string;
+  isAdmin?: boolean;
 }
 
 export function MobileMenuToggle({
   isAuthenticated,
   userName,
+  isAdmin = false,
 }: MobileMenuToggleProps) {
   const pathname = usePathname();
   const [openedPath, setOpenedPath] = useState<string | null>(null);
@@ -35,7 +37,7 @@ export function MobileMenuToggle({
   }, [isOpen]);
 
   return (
-    <div className="sm:hidden">
+    <div className="lg:hidden">
       <button
         type="button"
         onClick={() => setOpenedPath(isOpen ? null : pathname)}
@@ -71,6 +73,22 @@ export function MobileMenuToggle({
                 >
                   Dashboard Akun
                 </Link>
+                <Link
+                  href="/developer/register"
+                  onClick={() => setOpenedPath(null)}
+                  className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+                >
+                  Studio Developer
+                </Link>
+                {isAdmin ? (
+                  <Link
+                    href="/admin/developers"
+                    onClick={() => setOpenedPath(null)}
+                    className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+                  >
+                    Verifikasi Studio
+                  </Link>
+                ) : null}
                 <Link
                   href="/profile"
                   onClick={() => setOpenedPath(null)}

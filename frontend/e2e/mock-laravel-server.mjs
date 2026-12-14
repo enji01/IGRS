@@ -4,6 +4,7 @@ const PORT = 4010;
 const VALID_HASH = "a".repeat(40);
 
 function createInitialState() {
+  const createdAt = "2026-12-13T10:00:00+00:00";
   return {
     users: [
       {
@@ -14,21 +15,118 @@ function createInitialState() {
         password: "Password123",
         profile_picture: null,
         account_status: "active",
-        email_verified_at: "2026-12-13T10:00:00+00:00",
+        email_verified_at: createdAt,
         roles: [{ id: 1, slug: "player", name: "Player" }],
-        developer_profile: null,
-        created_at: "2026-12-13T10:00:00+00:00",
+        created_at: createdAt,
+      },
+      {
+        id: 99,
+        full_name: "Sari Admin",
+        username: "sari_admin",
+        email: "admin@example.com",
+        password: "Password123",
+        profile_picture: null,
+        account_status: "active",
+        email_verified_at: createdAt,
+        roles: [
+          { id: 1, slug: "player", name: "Player" },
+          { id: 4, slug: "admin", name: "Administrator" },
+        ],
+        created_at: createdAt,
+      },
+    ],
+    developerProfiles: [
+      {
+        id: 1,
+        user_id: 99,
+        studio_name: "Admin Self Studio",
+        country: "Indonesia",
+        website_url: "https://admin-self.example.com/",
+        contact_email: "admin-studio@example.com",
+        contact_phone: "+62-811-2233",
+        supporting_document_note: "Studio uji untuk guard self-verification.",
+        verification_status: "pending",
+        verified_by: null,
+        verified_at: null,
+        rejection_reason: null,
+        deleted_at: null,
+        created_at: createdAt,
+        updated_at: createdAt,
       },
     ],
     tokens: new Map(),
     nextId: 2,
+    nextProfileId: 2,
     tokenSeq: 1,
   };
 }
 
 let state = createInitialState();
 
+function summarizeDeveloperProfile(profile) {
+  if (!profile || profile.deleted_at) {
+    return null;
+  }
+  return {
+    id: profile.id,
+    studio_name: profile.studio_name,
+    verification_status: profile.verification_status,
+    verified_at: profile.verified_at,
+  };
+}
+
+function serializeDeveloperProfile(profile, isAdminContext) {
+  const base = {
+    id: profile.id,
+    user_id: profile.user_id,
+    studio_name: profile.studio_name,
+    country: profile.country,
+    website_url: profile.website_url,
+    contact_email: profile.contact_email,
+    contact_phone: profile.contact_phone,
+    supporting_document_note: profile.supporting_document_note,
+    verification_status: profile.verification_status,
+    verified_at: profile.verified_at,
+    rejection_reason: profile.rejection_reason,
+    created_at: profile.created_at,
+    updated_at: profile.updated_at,
+  };
+
+  if (!isAdminContext) {
+    return base;
+  }
+
+  const owner = state.users.find((u) => u.id === profile.user_id) || null;
+  const verifier = profile.verified_by
+    ? state.users.find((u) => u.id === profile.verified_by) || null
+    : null;
+
+  return {
+    ...base,
+    verified_by: profile.verified_by,
+    user: owner
+      ? {
+          id: owner.id,
+          full_name: owner.full_name,
+          username: owner.username,
+          email: owner.email,
+          account_status: owner.account_status,
+        }
+      : null,
+    verifier: verifier
+      ? {
+          id: verifier.id,
+          full_name: verifier.full_name,
+          username: verifier.username,
+        }
+      : null,
+  };
+}
+
 function sanitizeUser(user) {
+  const ownProfile =
+    state.developerProfiles.find((p) => p.user_id === user.id && !p.deleted_at) ||
+    null;
   return {
     id: user.id,
     full_name: user.full_name,
@@ -38,7 +136,7 @@ function sanitizeUser(user) {
     account_status: user.account_status,
     email_verified_at: user.email_verified_at,
     roles: user.roles,
-    developer_profile: user.developer_profile,
+    developer_profile: summarizeDeveloperProfile(ownProfile),
     created_at: user.created_at,
   };
 }
@@ -77,6 +175,34 @@ function resolveBearerUser(req) {
   return state.users.find((u) => u.id === userId) || null;
 }
 
+function hasRole(user, slug) {
+  return (user.roles || []).some(
+    (role) => String(role.slug || "").toLowerCase() === slug,
+  );
+}
+
+function requireActiveVerified(res, user) {
+  if (!user) {
+    sendJson(res, 401, { message: "Unauthenticated.", code: "UNAUTHENTICATED" });
+    return false;
+  }
+  if (user.account_status === "suspended") {
+    sendJson(res, 403, {
+      message: "Your account has been suspended.",
+      code: "ACCOUNT_SUSPENDED",
+    });
+    return false;
+  }
+  if (!user.email_verified_at) {
+    sendJson(res, 403, {
+      message: "Your email address is not verified.",
+      code: "EMAIL_NOT_VERIFIED",
+    });
+    return false;
+  }
+  return true;
+}
+
 const server = http.createServer(async (req, res) => {
   const reqUrl = new URL(req.url || "/", `http://127.0.0.1:${PORT}`);
   const pathname = reqUrl.pathname;
@@ -112,7 +238,6 @@ const server = http.createServer(async (req, res) => {
       account_status: "active",
       email_verified_at: null,
       roles: [{ id: 1, slug: "player", name: "Player" }],
-      developer_profile: null,
       created_at: new Date().toISOString(),
     };
     state.users.push(user);
@@ -123,7 +248,9 @@ const server = http.createServer(async (req, res) => {
     });
   }
 
-  const verifyMatch = pathname.match(/^\/api\/v1\/auth\/verify-email\/(\d+)\/([a-f0-9]+)$/i);
+  const verifyMatch = pathname.match(
+    /^\/api\/v1\/auth\/verify-email\/(\d+)\/([a-f0-9]+)$/i,
+  );
   if (req.method === "GET" && verifyMatch) {
     const userId = Number(verifyMatch[1]);
     const hash = verifyMatch[2];
@@ -213,11 +340,8 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "GET" && pathname === "/api/v1/auth/me") {
     const user = resolveBearerUser(req);
-    if (!user) {
-      return sendJson(res, 401, {
-        message: "Unauthenticated.",
-        code: "UNAUTHENTICATED",
-      });
+    if (!requireActiveVerified(res, user)) {
+      return;
     }
     return sendJson(res, 200, {
       message: "Authenticated user retrieved.",
@@ -235,8 +359,8 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "PATCH" && pathname === "/api/v1/profile") {
     const user = resolveBearerUser(req);
-    if (!user) {
-      return sendJson(res, 401, { message: "Unauthenticated." });
+    if (!requireActiveVerified(res, user)) {
+      return;
     }
     const body = await readBody(req);
     user.full_name = String(body.full_name || user.full_name);
@@ -251,8 +375,8 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "PUT" && pathname === "/api/v1/profile/password") {
     const user = resolveBearerUser(req);
-    if (!user) {
-      return sendJson(res, 401, { message: "Unauthenticated." });
+    if (!requireActiveVerified(res, user)) {
+      return;
     }
     const body = await readBody(req);
     if (body.current_password !== user.password) {
@@ -263,6 +387,339 @@ const server = http.createServer(async (req, res) => {
     }
     user.password = String(body.password || user.password);
     return sendJson(res, 200, { message: "Password updated successfully." });
+  }
+
+  // Developer Profile self-service endpoints
+  if (pathname === "/api/v1/developer/profile") {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) {
+      return;
+    }
+
+    const existing = state.developerProfiles.find((p) => p.user_id === user.id);
+
+    if (req.method === "GET") {
+      if (!existing) {
+        return sendJson(res, 404, {
+          message: "Developer profile has not been registered yet.",
+          code: "DEVELOPER_PROFILE_NOT_FOUND",
+        });
+      }
+      if (existing.deleted_at) {
+        return sendJson(res, 409, {
+          message:
+            "This developer profile has been archived. Contact an administrator to restore it.",
+          code: "DEVELOPER_PROFILE_ARCHIVED",
+        });
+      }
+      return sendJson(res, 200, {
+        message: "Developer profile retrieved successfully.",
+        data: serializeDeveloperProfile(existing, false),
+      });
+    }
+
+    if (req.method === "POST") {
+      if (existing) {
+        return sendJson(res, 409, {
+          message: "A developer profile already exists for this account.",
+          code: "DEVELOPER_PROFILE_ALREADY_EXISTS",
+        });
+      }
+
+      const body = await readBody(req);
+      const studioName = String(body.studio_name || "").trim();
+      const country = String(body.country || "").trim();
+      const contactEmail = String(body.contact_email || "")
+        .trim()
+        .toLowerCase();
+
+      if (studioName.length < 2 || country.length < 2 || !contactEmail.includes("@")) {
+        return sendJson(res, 422, {
+          message: "Validation failed.",
+          errors: { studio_name: ["Invalid developer profile data."] },
+        });
+      }
+
+      const now = new Date().toISOString();
+      const created = {
+        id: state.nextProfileId++,
+        user_id: user.id,
+        studio_name: studioName,
+        country,
+        website_url: body.website_url ? String(body.website_url).trim() : null,
+        contact_email: contactEmail,
+        contact_phone: body.contact_phone
+          ? String(body.contact_phone).trim()
+          : null,
+        supporting_document_note: body.supporting_document_note
+          ? String(body.supporting_document_note).trim()
+          : null,
+        verification_status: "pending",
+        verified_by: null,
+        verified_at: null,
+        rejection_reason: null,
+        deleted_at: null,
+        created_at: now,
+        updated_at: now,
+      };
+      state.developerProfiles.push(created);
+
+      return sendJson(res, 201, {
+        message:
+          "Developer profile registered successfully and awaits administrator verification.",
+        data: serializeDeveloperProfile(created, false),
+      });
+    }
+
+    if (req.method === "PATCH") {
+      if (!existing) {
+        return sendJson(res, 404, {
+          message: "Developer profile has not been registered yet.",
+          code: "DEVELOPER_PROFILE_NOT_FOUND",
+        });
+      }
+      if (existing.deleted_at) {
+        return sendJson(res, 409, {
+          message:
+            "This developer profile has been archived. Contact an administrator to restore it.",
+          code: "DEVELOPER_PROFILE_ARCHIVED",
+        });
+      }
+      if (existing.verification_status === "pending") {
+        return sendJson(res, 409, {
+          message:
+            "Developer profile cannot be modified while verification is pending.",
+          code: "DEVELOPER_PROFILE_LOCKED",
+        });
+      }
+
+      const body = await readBody(req);
+      const now = new Date().toISOString();
+
+      if (existing.verification_status === "verified") {
+        const immutableErrors = {};
+        if (
+          Object.prototype.hasOwnProperty.call(body, "studio_name") &&
+          body.studio_name !== existing.studio_name
+        ) {
+          immutableErrors.studio_name = [
+            "Verified studio studio_name cannot be modified.",
+          ];
+        }
+        if (
+          Object.prototype.hasOwnProperty.call(body, "country") &&
+          body.country !== existing.country
+        ) {
+          immutableErrors.country = [
+            "Verified studio country cannot be modified.",
+          ];
+        }
+        if (Object.keys(immutableErrors).length > 0) {
+          return sendJson(res, 422, {
+            message: "Verified identity fields cannot be changed.",
+            errors: immutableErrors,
+          });
+        }
+      } else {
+        // Rejected -> resubmit to pending
+        if (Object.prototype.hasOwnProperty.call(body, "studio_name")) {
+          existing.studio_name = String(body.studio_name || "").trim();
+        }
+        if (Object.prototype.hasOwnProperty.call(body, "country")) {
+          existing.country = String(body.country || "").trim();
+        }
+        existing.verification_status = "pending";
+        existing.rejection_reason = null;
+        existing.verified_by = null;
+        existing.verified_at = null;
+      }
+
+      if (Object.prototype.hasOwnProperty.call(body, "website_url")) {
+        existing.website_url = body.website_url || null;
+      }
+      if (Object.prototype.hasOwnProperty.call(body, "contact_email")) {
+        existing.contact_email = String(body.contact_email || "")
+          .trim()
+          .toLowerCase();
+      }
+      if (Object.prototype.hasOwnProperty.call(body, "contact_phone")) {
+        existing.contact_phone = body.contact_phone || null;
+      }
+      if (Object.prototype.hasOwnProperty.call(body, "supporting_document_note")) {
+        existing.supporting_document_note = body.supporting_document_note || null;
+      }
+      existing.updated_at = now;
+
+      return sendJson(res, 200, {
+        message: "Developer profile updated successfully.",
+        data: serializeDeveloperProfile(existing, false),
+      });
+    }
+  }
+
+  // Admin Developer Verification endpoints
+  if (req.method === "GET" && pathname === "/api/v1/admin/developers") {
+    const actor = resolveBearerUser(req);
+    if (!requireActiveVerified(res, actor)) {
+      return;
+    }
+    if (!hasRole(actor, "admin")) {
+      return sendJson(res, 403, {
+        message: "You do not have permission to perform this action.",
+        code: "FORBIDDEN_ROLE",
+      });
+    }
+
+    const rawStatus = (reqUrl.searchParams.get("verification_status") || "pending")
+      .trim()
+      .toLowerCase();
+    const search = (reqUrl.searchParams.get("search") || "").trim().toLowerCase();
+    const perPage = Math.min(
+      Math.max(Number(reqUrl.searchParams.get("per_page") || 15), 1),
+      100,
+    );
+    const page = Math.max(Number(reqUrl.searchParams.get("page") || 1), 1);
+
+    let items = state.developerProfiles.filter((p) => !p.deleted_at);
+    if (rawStatus !== "all") {
+      items = items.filter((p) => p.verification_status === rawStatus);
+    }
+    if (search) {
+      items = items.filter((p) => {
+        const owner = state.users.find((u) => u.id === p.user_id);
+        return (
+          p.studio_name.toLowerCase().includes(search) ||
+          p.contact_email.toLowerCase().includes(search) ||
+          (owner &&
+            (owner.full_name.toLowerCase().includes(search) ||
+              owner.username.toLowerCase().includes(search) ||
+              owner.email.toLowerCase().includes(search)))
+        );
+      });
+    }
+
+    items.sort((a, b) => a.id - b.id);
+    const total = items.length;
+    const lastPage = Math.max(1, Math.ceil(total / perPage));
+    const offset = (page - 1) * perPage;
+    const slice = items.slice(offset, offset + perPage);
+
+    return sendJson(res, 200, {
+      data: slice.map((item) => serializeDeveloperProfile(item, true)),
+      links: { first: null, last: null, prev: null, next: null },
+      meta: {
+        current_page: page,
+        from: slice.length > 0 ? offset + 1 : null,
+        last_page: lastPage,
+        links: [],
+        path: "http://127.0.0.1:4010/api/v1/admin/developers",
+        per_page: perPage,
+        to: slice.length > 0 ? offset + slice.length : null,
+        total,
+      },
+    });
+  }
+
+  const adminVerifyMatch = pathname.match(
+    /^\/api\/v1\/admin\/developers\/(\d+)\/verification$/,
+  );
+  if (req.method === "PATCH" && adminVerifyMatch) {
+    const actor = resolveBearerUser(req);
+    if (!requireActiveVerified(res, actor)) {
+      return;
+    }
+    if (!hasRole(actor, "admin")) {
+      return sendJson(res, 403, {
+        message: "You do not have permission to perform this action.",
+        code: "FORBIDDEN_ROLE",
+      });
+    }
+
+    const profileId = Number(adminVerifyMatch[1]);
+    const target = state.developerProfiles.find(
+      (p) => p.id === profileId && !p.deleted_at,
+    );
+    if (!target) {
+      return sendJson(res, 404, { message: "Developer profile not found." });
+    }
+    if (target.user_id === actor.id) {
+      return sendJson(res, 403, {
+        message:
+          "Administrators cannot verify or reject their own developer profile.",
+        code: "SELF_VERIFICATION_FORBIDDEN",
+      });
+    }
+    if (target.verification_status !== "pending") {
+      return sendJson(res, 409, {
+        message: "Only pending developer profiles can be verified or rejected.",
+        code: "INVALID_VERIFICATION_TRANSITION",
+      });
+    }
+
+    const targetOwner = state.users.find((u) => u.id === target.user_id);
+    if (!targetOwner) {
+      return sendJson(res, 409, {
+        message: "Target developer account is unavailable.",
+        code: "TARGET_USER_NOT_FOUND",
+      });
+    }
+    if (targetOwner.account_status === "suspended") {
+      return sendJson(res, 409, {
+        message: "Cannot approve a developer profile belonging to a suspended account.",
+        code: "TARGET_USER_SUSPENDED",
+      });
+    }
+
+    const body = await readBody(req);
+    const nextStatus = String(body.verification_status || "").toLowerCase();
+    const now = new Date().toISOString();
+
+    if (nextStatus === "verified") {
+      target.verification_status = "verified";
+      target.verified_by = actor.id;
+      target.verified_at = now;
+      target.rejection_reason = null;
+      target.updated_at = now;
+
+      if (!hasRole(targetOwner, "developer")) {
+        targetOwner.roles.push({
+          id: 2,
+          slug: "developer",
+          name: "Developer",
+        });
+      }
+    } else if (nextStatus === "rejected") {
+      const reason = String(body.rejection_reason || "").trim();
+      if (reason.length < 10) {
+        return sendJson(res, 422, {
+          message: "Rejection reason must be at least 10 characters.",
+          errors: {
+            rejection_reason: [
+              "Rejection reason must be at least 10 characters when rejecting a studio.",
+            ],
+          },
+        });
+      }
+      target.verification_status = "rejected";
+      target.verified_by = actor.id;
+      target.verified_at = null;
+      target.rejection_reason = reason;
+      target.updated_at = now;
+    } else {
+      return sendJson(res, 422, {
+        message: "Verification status must be verified or rejected.",
+        errors: {
+          verification_status: [
+            "Verification status must be either verified or rejected.",
+          ],
+        },
+      });
+    }
+
+    return sendJson(res, 200, {
+      message: "Developer verification decision recorded successfully.",
+      data: serializeDeveloperProfile(target, true),
+    });
   }
 
   return sendJson(res, 404, { message: "Not Found." });

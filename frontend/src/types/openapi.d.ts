@@ -24,6 +24,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/developers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List and filter developer studio verification queue entries with FIFO pagination
+         * @description Restricted to active verified Administrators; defaults to pending queue when verification_status filter is omitted.
+         */
+        get: operations["v1.admin.developers.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/developers/{developerProfile}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Approve or reject a pending developer studio verification request atomically
+         * @description Enforces self-verification prevention, row-level locking across profile and user tables, non-destructive developer role attachment on approval, and immutable audit logging.
+         */
+        patch: operations["v1.admin.developers.verify"];
+        trace?: never;
+    };
     "/v1/admin/users": {
         parameters: {
             query?: never;
@@ -165,6 +205,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/developer/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Retrieve the authenticated user's developer studio profile and verification status
+         * @description Returns studio details and rejection reason if rejected while masking reviewer identity from external applicants.
+         */
+        get: operations["v1.developer.profile.show"];
+        put?: never;
+        /**
+         * Register a new developer studio profile with initial pending verification status
+         * @description Requires an active email-verified account; assigns pending status without granting the developer role until approved by an Administrator.
+         */
+        post: operations["v1.developer.profile.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Resubmit a rejected studio profile or update operational contacts on a verified profile
+         * @description Rejects changes while verification is pending (409) and enforces immutability of studio_name and country once verified (422).
+         */
+        patch: operations["v1.developer.profile.update"];
+        trace?: never;
+    };
     "/v1/auth/verify-email/{id}/{hash}": {
         parameters: {
             query?: never;
@@ -294,6 +362,37 @@ export interface components {
          * @enum {string}
          */
         AccountStatus: "active" | "suspended";
+        /** DeveloperProfileResource */
+        DeveloperProfileResource: {
+            id: number;
+            user_id: number;
+            studio_name: string;
+            country: string;
+            website_url: string | null;
+            contact_email: string;
+            contact_phone: string | null;
+            supporting_document_note: string | null;
+            /** @enum {string} */
+            verification_status: "pending" | "verified" | "rejected";
+            verified_at: string | null;
+            rejection_reason: string | null;
+            created_at: string | null;
+            updated_at: string | null;
+            verified_by?: number | null;
+            user?: {
+                id: number;
+                full_name: string;
+                username: string;
+                email: string;
+                /** @enum {string} */
+                account_status: "active" | "suspended";
+            } | null;
+            verifier?: {
+                id: number;
+                full_name: string;
+                username: string;
+            } | null;
+        };
         /** ForgotPasswordRequest */
         ForgotPasswordRequest: {
             /** Format: email */
@@ -333,6 +432,28 @@ export interface components {
             id: number;
             slug: string;
             name: string;
+        };
+        /** StoreDeveloperProfileRequest */
+        StoreDeveloperProfileRequest: {
+            studio_name: string;
+            country: string;
+            /** Format: uri */
+            website_url?: string | null;
+            /** Format: email */
+            contact_email: string;
+            contact_phone?: string | null;
+            supporting_document_note?: string | null;
+        };
+        /** UpdateDeveloperProfileRequest */
+        UpdateDeveloperProfileRequest: {
+            studio_name?: string;
+            country?: string;
+            /** Format: uri */
+            website_url?: string | null;
+            /** Format: email */
+            contact_email?: string;
+            contact_phone?: string | null;
+            supporting_document_note?: string | null;
         };
         /** UpdatePasswordRequest */
         UpdatePasswordRequest: {
@@ -374,6 +495,12 @@ export interface components {
                 verified_at: string | null;
             } | null;
             created_at: string | null;
+        };
+        /** VerifyDeveloperProfileRequest */
+        VerifyDeveloperProfileRequest: {
+            /** @enum {string} */
+            verification_status: "verified" | "rejected";
+            rejection_reason?: string | null;
         };
     };
     responses: {
@@ -432,6 +559,184 @@ export interface operations {
                         status: "ok";
                         /** @constant */
                         service: "igrs-api";
+                    };
+                };
+            };
+        };
+    };
+    "v1.admin.developers.index": {
+        parameters: {
+            query?: {
+                verification_status?: string;
+                search?: string;
+                per_page?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `DeveloperProfileResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeveloperProfileResource"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.admin.developers.verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The developer profile ID */
+                developerProfile: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyDeveloperProfileRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["DeveloperProfileResource"];
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Developer profile record not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Non-pending state transition, suspended target account, or deleted target user. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
                     };
                 };
             };
@@ -807,6 +1112,251 @@ export interface operations {
                     "application/json": {
                         message: string;
                         code?: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.developer.profile.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["DeveloperProfileResource"];
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Developer profile has not been registered yet (DEVELOPER_PROFILE_NOT_FOUND). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Developer profile is archived (DEVELOPER_PROFILE_ARCHIVED) or locked while pending verification (DEVELOPER_PROFILE_LOCKED). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.developer.profile.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreDeveloperProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description Developer studio profile registered with initial pending status. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["DeveloperProfileResource"];
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Developer profile already exists for this account (DEVELOPER_PROFILE_ALREADY_EXISTS). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.developer.profile.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateDeveloperProfileRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["DeveloperProfileResource"];
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Developer profile has not been registered yet (DEVELOPER_PROFILE_NOT_FOUND). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Developer profile is archived (DEVELOPER_PROFILE_ARCHIVED) or locked while pending verification (DEVELOPER_PROFILE_LOCKED). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
                     };
                 };
             };
