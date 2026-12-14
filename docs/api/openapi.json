@@ -944,6 +944,296 @@
                 ]
             }
         },
+        "/v1/submissions/{submission}/ai-result": {
+            "get": {
+                "operationId": "v1.submissions.ai-result.show",
+                "summary": "Inspect internal AI pre-rating recommendation and latest async worker job status",
+                "tags": [
+                    "AiResult"
+                ],
+                "parameters": [
+                    {
+                        "name": "submission",
+                        "in": "path",
+                        "required": true,
+                        "description": "The submission ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SubmissionAiStatusResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SubmissionAiStatusResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Submission or scoped asset record not found.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated or revoked Sanctum Bearer token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden due to suspended account, unverified email, or insufficient role permissions.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/submissions/{submission}/ai-retry": {
+            "post": {
+                "operationId": "v1.submissions.ai-result.retry",
+                "summary": "Trigger bounded manual AI retry from ai_unavailable status (Evaluator / Admin only)",
+                "tags": [
+                    "AiResult"
+                ],
+                "parameters": [
+                    {
+                        "name": "submission",
+                        "in": "path",
+                        "required": true,
+                        "description": "The submission ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SubmissionResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/SubmissionResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "game_version",
+                                                        "assets",
+                                                        "content_declaration",
+                                                        "ai_result"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Manual AI retry cooldown active (AI_RETRY_COOLDOWN).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Submission or scoped asset record not found.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, or INVALID_STATUS_TRANSITION).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated or revoked Sanctum Bearer token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden due to suspended account, unverified email, or insufficient role permissions.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
+            }
+        },
         "/v1/auth/register": {
             "post": {
                 "operationId": "v1.auth.register",
@@ -1808,7 +2098,7 @@
                         "$ref": "#/components/responses/ValidationException"
                     },
                     "409": {
-                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, or INVALID_STATUS_TRANSITION).",
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, or INVALID_STATUS_TRANSITION).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1966,7 +2256,7 @@
                         }
                     },
                     "409": {
-                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, or INVALID_STATUS_TRANSITION).",
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, or INVALID_STATUS_TRANSITION).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2769,7 +3059,7 @@
                         "$ref": "#/components/responses/ValidationException"
                     },
                     "409": {
-                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, or INVALID_STATUS_TRANSITION).",
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, or INVALID_STATUS_TRANSITION).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2916,7 +3206,7 @@
                         }
                     },
                     "409": {
-                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, or INVALID_STATUS_TRANSITION).",
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, or INVALID_STATUS_TRANSITION).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3082,7 +3372,7 @@
                         "$ref": "#/components/responses/ValidationException"
                     },
                     "409": {
-                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, or INVALID_STATUS_TRANSITION).",
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, or INVALID_STATUS_TRANSITION).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3235,7 +3525,7 @@
                         }
                     },
                     "409": {
-                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, or INVALID_STATUS_TRANSITION).",
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, or INVALID_STATUS_TRANSITION).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4011,6 +4301,154 @@
                     "suspended"
                 ],
                 "title": "AccountStatus"
+            },
+            "AiJobLogSummaryResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "attempt_number": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "provider": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "model_version": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "latency_ms": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "error_code": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "error_message": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "started_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "finished_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "attempt_number",
+                    "status",
+                    "provider",
+                    "model_version",
+                    "latency_ms",
+                    "error_code",
+                    "error_message",
+                    "started_at",
+                    "finished_at"
+                ],
+                "title": "AiJobLogSummaryResource"
+            },
+            "AiResultResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "submission_id": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "recommended_category_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "recommended_age_code": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "overall_confidence": {
+                        "type": [
+                            "number",
+                            "null"
+                        ]
+                    },
+                    "ai_provider": {
+                        "type": "string"
+                    },
+                    "ai_model_version": {
+                        "type": "string"
+                    },
+                    "uncertainty_notes": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "requires_human_review": {
+                        "type": "boolean"
+                    },
+                    "findings": {
+                        "type": "array",
+                        "items": {}
+                    },
+                    "analyzed_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "submission_id",
+                    "status",
+                    "recommended_category_id",
+                    "recommended_age_code",
+                    "overall_confidence",
+                    "ai_provider",
+                    "ai_model_version",
+                    "uncertainty_notes",
+                    "requires_human_review",
+                    "findings",
+                    "analyzed_at",
+                    "updated_at"
+                ],
+                "title": "AiResultResource"
             },
             "AssetType": {
                 "type": "string",
@@ -4899,6 +5337,56 @@
                 ],
                 "title": "StoreDraftGameRequest"
             },
+            "SubmissionAiStatusResource": {
+                "type": "object",
+                "properties": {
+                    "submission_id": {
+                        "type": "integer"
+                    },
+                    "submission_status": {
+                        "type": "string",
+                        "enum": [
+                            "draft",
+                            "submitted",
+                            "validation",
+                            "ai_analysis",
+                            "waiting_for_review",
+                            "ai_unavailable",
+                            "under_evaluation",
+                            "revision_required",
+                            "approved",
+                            "rejected"
+                        ]
+                    },
+                    "ai_result": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/AiResultResource"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "latest_job": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/AiJobLogSummaryResource"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "submission_id",
+                    "submission_status",
+                    "ai_result",
+                    "latest_job"
+                ],
+                "title": "SubmissionAiStatusResource"
+            },
             "SubmissionResource": {
                 "type": "object",
                 "properties": {
@@ -4973,6 +5461,16 @@
                         "anyOf": [
                             {
                                 "$ref": "#/components/schemas/ContentDeclarationResource"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "ai_result": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/AiResultResource"
                             },
                             {
                                 "type": "null"

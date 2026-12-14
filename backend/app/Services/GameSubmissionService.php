@@ -10,6 +10,9 @@ use App\Enums\DeveloperVerificationStatus;
 use App\Enums\GameReleaseStatus;
 use App\Enums\SubmissionStatus;
 use App\Enums\VersionUpdateType;
+use App\Jobs\AnalyzeSubmissionJob;
+use App\Models\AiJobLog;
+use App\Models\AiResult;
 use App\Models\ClassificationIndicator;
 use App\Models\ContentDeclaration;
 use App\Models\DeclarationDetail;
@@ -500,7 +503,7 @@ class GameSubmissionService
 
     public function submit(User $user, Submission $submission): Submission
     {
-        return DB::transaction(function () use ($user, $submission): Submission {
+        $submitted = DB::transaction(function () use ($user, $submission): Submission {
             $lockedSubmission = Submission::query()->whereKey($submission->id)->lockForUpdate()->firstOrFail();
             $lockedVersion = GameVersion::query()->whereKey($lockedSubmission->game_version_id)->lockForUpdate()->firstOrFail();
             $lockedGame = Game::query()->whereKey($lockedVersion->game_id)->lockForUpdate()->firstOrFail();
@@ -560,6 +563,10 @@ class GameSubmissionService
 
             return $this->loadFullSubmission($lockedSubmission);
         });
+
+        AnalyzeSubmissionJob::dispatch($submitted->id)->afterCommit();
+
+        return $submitted;
     }
 
     public function deleteDraft(User $user, Submission $submission): void
@@ -615,6 +622,8 @@ class GameSubmissionService
                 ContentDeclaration::query()->whereIn('id', $declarationIds)->delete();
             }
 
+            AiJobLog::query()->where('submission_id', $lockedSubmission->id)->delete();
+            AiResult::query()->where('submission_id', $lockedSubmission->id)->delete();
             GameAsset::withTrashed()->where('submission_id', $lockedSubmission->id)->forceDelete();
             $lockedSubmission->forceDelete();
 
