@@ -95,6 +95,7 @@ class GameSubmissionService
         $query = Game::query()
             ->where('developer_profile_id', $profile->id)
             ->with([
+                'officialAgeCategory',
                 'genres' => fn ($q) => $q->orderBy('name'),
                 'platforms' => fn ($q) => $q->orderBy('name'),
                 'versions' => fn ($q) => $q->latest('id')->with([
@@ -174,6 +175,28 @@ class GameSubmissionService
         });
     }
 
+    public function getGameDetailForDeveloper(Game $game): Game
+    {
+        return $game->load([
+            'officialAgeCategory',
+            'genres' => fn ($q) => $q->orderBy('name'),
+            'platforms' => fn ($q) => $q->orderBy('name'),
+            'versions' => fn ($q) => $q->latest('id')->with([
+                'submissions' => fn ($sq) => $sq
+                    ->latest('id')
+                    ->withCount('assets')
+                    ->with([
+                        'aiResult',
+                        'evaluation.evaluator:id,full_name,username',
+                        'ratingDecisions' => fn ($dq) => $dq
+                            ->with(['ageCategory', 'decider:id,full_name,username'])
+                            ->orderByDesc('decided_at')
+                            ->orderByDesc('id'),
+                    ]),
+            ]),
+        ]);
+    }
+
     public function loadFullSubmission(Submission $submission): Submission
     {
         return $submission->load([
@@ -189,8 +212,21 @@ class GameSubmissionService
      */
     public function updateDraft(User $user, Submission $submission, array $validated): Submission
     {
-        return DB::transaction(function () use ($user, $submission, $validated): Submission {
-            $lockedSubmission = Submission::query()->whereKey($submission->id)->lockForUpdate()->firstOrFail();
+        $context = $this->resolveSubmissionContextOrFail($submission);
+
+        return DB::transaction(function () use ($user, $submission, $validated, $context): Submission {
+            // Canonical top-down lock order: Game -> GameVersion -> Submission
+            $lockedGame = Game::query()->whereKey($context['game_id'])->lockForUpdate()->first();
+            $lockedVersion = GameVersion::query()->where('game_id', $context['game_id'])->whereKey($context['version_id'])->lockForUpdate()->first();
+            $lockedSubmission = Submission::query()->whereKey($submission->id)->lockForUpdate()->first();
+
+            if (! $lockedGame instanceof Game || ! $lockedVersion instanceof GameVersion || ! $lockedSubmission instanceof Submission) {
+                $this->abortJson(
+                    status: Response::HTTP_NOT_FOUND,
+                    message: 'The parent game or version for this submission no longer exists.',
+                    code: 'SUBMISSION_PARENT_NOT_FOUND',
+                );
+            }
 
             if ($lockedSubmission->status !== SubmissionStatus::Draft) {
                 $this->abortJson(
@@ -200,8 +236,18 @@ class GameSubmissionService
                 );
             }
 
-            $lockedVersion = GameVersion::query()->whereKey($lockedSubmission->game_version_id)->lockForUpdate()->firstOrFail();
-            $lockedGame = Game::query()->whereKey($lockedVersion->game_id)->lockForUpdate()->firstOrFail();
+            if (array_key_exists('title', $validated) && $validated['title'] !== $lockedGame->title) {
+                $isPublishedOrReleased = $lockedGame->release_status === GameReleaseStatus::Released
+                    || GameVersion::query()->where('game_id', $lockedGame->id)->where('is_published_version', true)->exists();
+
+                if ($isPublishedOrReleased) {
+                    $this->abortJson(
+                        status: Response::HTTP_CONFLICT,
+                        message: 'Game title and public slug cannot be altered once a version is published or released.',
+                        code: 'PUBLISHED_GAME_TITLE_LOCKED',
+                    );
+                }
+            }
 
             $oldValues = [];
             $newValues = [];
@@ -289,12 +335,15 @@ class GameSubmissionService
         AssetType $assetType,
         int $sortOrder = 0,
     ): GameAsset {
+        $context = $this->resolveSubmissionContextOrFail($submission);
         $this->assertDraftUploadQuotaAvailable($submission->id, $assetType);
 
         $stored = $this->assetStorageService->store($submission, $file);
 
         try {
-            return DB::transaction(function () use ($user, $submission, $assetType, $sortOrder, $stored): GameAsset {
+            return DB::transaction(function () use ($user, $submission, $assetType, $sortOrder, $stored, $context): GameAsset {
+                Game::query()->whereKey($context['game_id'])->lockForUpdate()->firstOrFail();
+                GameVersion::query()->whereKey($context['version_id'])->lockForUpdate()->firstOrFail();
                 $lockedSubmission = Submission::query()->whereKey($submission->id)->lockForUpdate()->firstOrFail();
 
                 if ($lockedSubmission->status !== SubmissionStatus::Draft) {
@@ -363,7 +412,11 @@ class GameSubmissionService
             );
         }
 
-        DB::transaction(function () use ($user, $submission, $gameAsset): void {
+        $context = $this->resolveSubmissionContextOrFail($submission);
+
+        DB::transaction(function () use ($user, $submission, $gameAsset, $context): void {
+            Game::query()->whereKey($context['game_id'])->lockForUpdate()->firstOrFail();
+            GameVersion::query()->whereKey($context['version_id'])->lockForUpdate()->firstOrFail();
             $lockedSubmission = Submission::query()->whereKey($submission->id)->lockForUpdate()->firstOrFail();
 
             if ($lockedSubmission->status !== SubmissionStatus::Draft) {
@@ -414,7 +467,11 @@ class GameSubmissionService
      */
     public function upsertDeclaration(User $user, Submission $submission, array $validated): ContentDeclaration
     {
-        return DB::transaction(function () use ($user, $submission, $validated): ContentDeclaration {
+        $context = $this->resolveSubmissionContextOrFail($submission);
+
+        return DB::transaction(function () use ($user, $submission, $validated, $context): ContentDeclaration {
+            Game::query()->whereKey($context['game_id'])->lockForUpdate()->firstOrFail();
+            GameVersion::query()->whereKey($context['version_id'])->lockForUpdate()->firstOrFail();
             $lockedSubmission = Submission::query()->whereKey($submission->id)->lockForUpdate()->firstOrFail();
 
             if ($lockedSubmission->status !== SubmissionStatus::Draft) {
@@ -505,45 +562,49 @@ class GameSubmissionService
 
     public function submit(User $user, Submission $submission): Submission
     {
-        $submitted = DB::transaction(function () use ($user, $submission): Submission {
-            $lockedSubmission = Submission::query()->whereKey($submission->id)->lockForUpdate()->firstOrFail();
-            $lockedVersion = GameVersion::query()->whereKey($lockedSubmission->game_version_id)->lockForUpdate()->firstOrFail();
-            $lockedGame = Game::query()->whereKey($lockedVersion->game_id)->lockForUpdate()->firstOrFail();
+        $context = $this->resolveSubmissionContextOrFail($submission);
+
+        $submitted = DB::transaction(function () use ($user, $submission, $context): Submission {
+            // Canonical top-down lock order: Game -> GameVersion (ORDER BY id) -> Submission -> User -> DeveloperProfile
+            $lockedGame = Game::query()->whereKey($context['game_id'])->lockForUpdate()->first();
+            $lockedVersion = GameVersion::query()->where('game_id', $context['game_id'])->whereKey($context['version_id'])->lockForUpdate()->first();
+            $lockedSubmission = Submission::query()->whereKey($submission->id)->lockForUpdate()->first();
             $lockedUser = User::query()->whereKey($user->id)->with('roles')->lockForUpdate()->firstOrFail();
             $lockedProfile = DeveloperProfile::withTrashed()
                 ->where('user_id', $lockedUser->id)
                 ->lockForUpdate()
                 ->first();
 
-            if (
-                ! $lockedProfile instanceof DeveloperProfile
-                || $lockedProfile->trashed()
-                || (int) $lockedGame->developer_profile_id !== (int) $lockedProfile->id
-            ) {
+            if (! $lockedGame instanceof Game || ! $lockedVersion instanceof GameVersion || ! $lockedSubmission instanceof Submission) {
                 $this->abortJson(
-                    status: Response::HTTP_FORBIDDEN,
-                    message: 'You do not have permission to submit this game.',
-                    code: 'SUBMISSION_ACCESS_FORBIDDEN',
+                    status: Response::HTTP_NOT_FOUND,
+                    message: 'The parent game or version for this submission no longer exists.',
+                    code: 'SUBMISSION_PARENT_NOT_FOUND',
                 );
             }
 
-            if (
-                $lockedUser->account_status !== AccountStatus::Active
-                || ! $lockedUser->hasVerifiedEmail()
-                || $lockedProfile->verification_status !== DeveloperVerificationStatus::Verified
-                || ! $lockedUser->hasRole('developer')
-            ) {
-                $this->abortJson(
-                    status: Response::HTTP_FORBIDDEN,
-                    message: 'Only verified developer studios may submit a game for IGRS rating.',
-                    code: 'DEVELOPER_NOT_VERIFIED',
-                );
-            }
+            $this->assertVerifiedDeveloperOwner($lockedUser, $lockedProfile, $lockedGame);
 
             $previousStatus = $lockedSubmission->status;
             $this->stateMachine->assertTransition($previousStatus, SubmissionStatus::Submitted);
 
             $this->assertMinimumSubmissionCompleteness($lockedGame, $lockedSubmission);
+
+            $isMinorPatch = $lockedVersion->update_type === VersionUpdateType::MinorPatch;
+            if ($isMinorPatch) {
+                $hasPublishedVersion = GameVersion::query()
+                    ->where('game_id', $lockedGame->id)
+                    ->where('is_published_version', true)
+                    ->exists();
+
+                if ($lockedGame->official_age_category_id === null || ! $hasPublishedVersion) {
+                    $this->abortJson(
+                        status: Response::HTTP_CONFLICT,
+                        message: 'Minor patch submission requires an existing officially classified game version.',
+                        code: 'MINOR_PATCH_REQUIRES_APPROVED_VERSION',
+                    );
+                }
+            }
 
             $lockedSubmission->status = SubmissionStatus::Submitted;
             $lockedSubmission->submitted_at = now();
@@ -560,42 +621,387 @@ class GameSubmissionService
                     'status' => $lockedSubmission->status->value,
                     'submitted_at' => $lockedSubmission->submitted_at->toIso8601String(),
                     'asset_count' => $assetCount,
+                    'update_type' => $lockedVersion->update_type->value,
                 ],
             );
+
+            if ($isMinorPatch) {
+                $this->stateMachine->assertTransition($lockedSubmission->status, SubmissionStatus::Validation);
+                $lockedSubmission->status = SubmissionStatus::Validation;
+                $lockedSubmission->save();
+
+                $this->stateMachine->assertTransition($lockedSubmission->status, SubmissionStatus::WaitingForReview);
+                $lockedSubmission->status = SubmissionStatus::WaitingForReview;
+                $lockedSubmission->save();
+
+                $this->auditLogService->record(
+                    action: 'system.minor_patch_fast_tracked',
+                    auditable: $lockedSubmission,
+                    actor: null,
+                    oldValues: ['status' => SubmissionStatus::Submitted->value],
+                    newValues: [
+                        'status' => SubmissionStatus::WaitingForReview->value,
+                        'inherited_category_id' => $lockedGame->official_age_category_id,
+                    ],
+                    metadata: [
+                        'ip_address' => null,
+                        'user_agent' => 'igrs-version-router',
+                    ],
+                );
+            }
 
             return $this->loadFullSubmission($lockedSubmission);
         });
 
-        AnalyzeSubmissionJob::dispatch($submitted->id)->afterCommit();
+        if ($submitted->gameVersion?->update_type !== VersionUpdateType::MinorPatch) {
+            AnalyzeSubmissionJob::dispatch($submitted->id)->afterCommit();
+        }
 
         return $submitted;
     }
 
+    public function createRevision(User $user, Submission $submission): Submission
+    {
+        $context = $this->resolveSubmissionContextOrFail($submission);
+        /** @var list<array{disk: string, key: string}> $copiedFiles */
+        $copiedFiles = [];
+
+        try {
+            return DB::transaction(function () use ($user, $submission, $context, &$copiedFiles): Submission {
+                $lockedGame = Game::query()->whereKey($context['game_id'])->lockForUpdate()->first();
+                $lockedVersion = GameVersion::query()->where('game_id', $context['game_id'])->whereKey($context['version_id'])->lockForUpdate()->first();
+                $versionSubmissions = Submission::query()
+                    ->where('game_version_id', $context['version_id'])
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
+                $lockedSubmission = $versionSubmissions->firstWhere('id', $submission->id);
+                $lockedUser = User::query()->whereKey($user->id)->with('roles')->lockForUpdate()->firstOrFail();
+                $lockedProfile = DeveloperProfile::withTrashed()
+                    ->where('user_id', $lockedUser->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $lockedGame instanceof Game || ! $lockedVersion instanceof GameVersion || ! $lockedSubmission instanceof Submission) {
+                    $this->abortJson(
+                        status: Response::HTTP_NOT_FOUND,
+                        message: 'The parent game or version for this submission no longer exists.',
+                        code: 'SUBMISSION_PARENT_NOT_FOUND',
+                    );
+                }
+
+                $this->assertVerifiedDeveloperOwner($lockedUser, $lockedProfile, $lockedGame);
+
+                if ($lockedSubmission->status !== SubmissionStatus::RevisionRequired) {
+                    $this->abortJson(
+                        status: Response::HTTP_CONFLICT,
+                        message: 'Revisions can only be created from submissions marked revision_required.',
+                        code: 'INVALID_STATUS_TRANSITION',
+                    );
+                }
+
+                $hasOpenOrDuplicateChild = $versionSubmissions->contains(function (Submission $sibling) use ($lockedSubmission): bool {
+                    if ((int) $sibling->parent_submission_id === (int) $lockedSubmission->id) {
+                        return true;
+                    }
+
+                    return ! in_array($sibling->status, [
+                        SubmissionStatus::Approved,
+                        SubmissionStatus::Rejected,
+                        SubmissionStatus::RevisionRequired,
+                    ], true);
+                });
+
+                if ($hasOpenOrDuplicateChild) {
+                    $this->abortJson(
+                        status: Response::HTTP_CONFLICT,
+                        message: 'A revision draft or active attempt already exists for this submission version.',
+                        code: 'REVISION_ALREADY_EXISTS',
+                    );
+                }
+
+                $maxAttempt = (int) Submission::withTrashed()
+                    ->where('game_version_id', $lockedVersion->id)
+                    ->max('attempt_number');
+
+                $revision = new Submission;
+                $revision->game_version_id = $lockedVersion->id;
+                $revision->parent_submission_id = $lockedSubmission->id;
+                $revision->submitted_by = $lockedUser->id;
+                $revision->attempt_number = $maxAttempt + 1;
+                $revision->status = SubmissionStatus::Draft;
+                $revision->save();
+
+                $copiedFiles = array_merge(
+                    $copiedFiles,
+                    $this->cloneSubmissionAssets($lockedSubmission, $revision, $lockedUser),
+                );
+                $this->cloneSubmissionDeclaration($lockedSubmission, $revision, $lockedUser);
+
+                $this->auditLogService->record(
+                    action: 'developer.revision_created',
+                    auditable: $revision,
+                    actor: $lockedUser,
+                    newValues: [
+                        'parent_submission_id' => $lockedSubmission->id,
+                        'game_version_id' => $lockedVersion->id,
+                        'attempt_number' => $revision->attempt_number,
+                    ],
+                );
+
+                return $this->loadFullSubmission($revision);
+            });
+        } catch (Throwable $exception) {
+            foreach ($copiedFiles as $file) {
+                $this->safeDeleteFile($file['disk'], $file['key']);
+            }
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     */
+    public function createVersion(User $user, Game $game, array $validated): Submission
+    {
+        /** @var list<array{disk: string, key: string}> $copiedFiles */
+        $copiedFiles = [];
+
+        try {
+            return DB::transaction(function () use ($user, $game, $validated, &$copiedFiles): Submission {
+                $lockedGame = Game::query()->whereKey($game->id)->lockForUpdate()->first();
+                if (! $lockedGame instanceof Game) {
+                    $this->abortJson(
+                        status: Response::HTTP_NOT_FOUND,
+                        message: 'Game not found.',
+                        code: 'GAME_NOT_FOUND',
+                    );
+                }
+
+                $lockedVersions = GameVersion::query()
+                    ->where('game_id', $lockedGame->id)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
+
+                $versionIds = $lockedVersions->pluck('id')->all();
+                $lockedSubmissions = $versionIds !== []
+                    ? Submission::query()
+                        ->whereIn('game_version_id', $versionIds)
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->get()
+                    : new Collection;
+
+                $lockedUser = User::query()->whereKey($user->id)->with('roles')->lockForUpdate()->firstOrFail();
+                $lockedProfile = DeveloperProfile::withTrashed()
+                    ->where('user_id', $lockedUser->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                $this->assertVerifiedDeveloperOwner($lockedUser, $lockedProfile, $lockedGame);
+
+                $hasOpenSubmission = $lockedSubmissions->contains(fn (Submission $sub): bool => ! in_array($sub->status, [
+                    SubmissionStatus::Approved,
+                    SubmissionStatus::Rejected,
+                ], true));
+
+                if ($hasOpenSubmission) {
+                    $this->abortJson(
+                        status: Response::HTTP_CONFLICT,
+                        message: 'An active draft, evaluation, or revision submission is already in progress for this game.',
+                        code: 'ACTIVE_SUBMISSION_IN_PROGRESS',
+                    );
+                }
+
+                $updateType = VersionUpdateType::from((string) $validated['update_type']);
+                if ($updateType === VersionUpdateType::InitialRelease) {
+                    throw ValidationException::withMessages([
+                        'update_type' => ['Subsequent versions must use minor_patch or content_update.'],
+                    ]);
+                }
+
+                $hasPublishedVersion = $lockedVersions->contains(fn (GameVersion $v): bool => (bool) $v->is_published_version);
+                if ($updateType === VersionUpdateType::MinorPatch && ($lockedGame->official_age_category_id === null || ! $hasPublishedVersion)) {
+                    throw ValidationException::withMessages([
+                        'update_type' => ['Minor patch requires an existing approved IGRS version before creation.'],
+                    ]);
+                }
+
+                $versionNumber = (string) $validated['version_number'];
+                $duplicateVersion = GameVersion::withTrashed()
+                    ->where('game_id', $lockedGame->id)
+                    ->where('version_number', $versionNumber)
+                    ->exists();
+
+                if ($duplicateVersion) {
+                    throw ValidationException::withMessages([
+                        'version_number' => ['This version number already exists for this game.'],
+                    ]);
+                }
+
+                $newVersion = new GameVersion;
+                $newVersion->game_id = $lockedGame->id;
+                $newVersion->version_number = $versionNumber;
+                $newVersion->update_type = $updateType;
+                $newVersion->changelog = (string) $validated['changelog'];
+                $newVersion->is_published_version = false;
+                $newVersion->published_at = null;
+                $newVersion->save();
+
+                $newSubmission = new Submission;
+                $newSubmission->game_version_id = $newVersion->id;
+                $newSubmission->submitted_by = $lockedUser->id;
+                $newSubmission->attempt_number = 1;
+                $newSubmission->status = SubmissionStatus::Draft;
+                $newSubmission->save();
+
+                if ((bool) ($validated['clone_latest_assets'] ?? true)) {
+                    $publishedVersion = $lockedVersions->firstWhere('is_published_version', true);
+                    $sourceSubmission = null;
+                    if ($publishedVersion instanceof GameVersion) {
+                        $sourceSubmission = $lockedSubmissions
+                            ->where('game_version_id', $publishedVersion->id)
+                            ->where('status', SubmissionStatus::Approved)
+                            ->sortByDesc('id')
+                            ->first();
+                    }
+                    $sourceSubmission ??= $lockedSubmissions->sortByDesc('id')->first();
+
+                    if ($sourceSubmission instanceof Submission) {
+                        $copiedFiles = array_merge(
+                            $copiedFiles,
+                            $this->cloneSubmissionAssets($sourceSubmission, $newSubmission, $lockedUser),
+                        );
+                        $this->cloneSubmissionDeclaration($sourceSubmission, $newSubmission, $lockedUser);
+                    }
+                }
+
+                $this->auditLogService->record(
+                    action: 'developer.version_created',
+                    auditable: $newSubmission,
+                    actor: $lockedUser,
+                    newValues: [
+                        'game_id' => $lockedGame->id,
+                        'game_version_id' => $newVersion->id,
+                        'version_number' => $newVersion->version_number,
+                        'update_type' => $newVersion->update_type->value,
+                    ],
+                );
+
+                return $this->loadFullSubmission($newSubmission);
+            });
+        } catch (Throwable $exception) {
+            foreach ($copiedFiles as $file) {
+                $this->safeDeleteFile($file['disk'], $file['key']);
+            }
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     */
+    public function updateReleaseStatus(User $user, Game $game, array $validated): Game
+    {
+        return DB::transaction(function () use ($user, $game, $validated): Game {
+            $lockedGame = Game::query()->whereKey($game->id)->lockForUpdate()->first();
+            if (! $lockedGame instanceof Game) {
+                $this->abortJson(
+                    status: Response::HTTP_NOT_FOUND,
+                    message: 'Game not found.',
+                    code: 'GAME_NOT_FOUND',
+                );
+            }
+
+            $hasPublishedVersion = GameVersion::query()
+                ->where('game_id', $lockedGame->id)
+                ->where('is_published_version', true)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->exists();
+
+            $lockedUser = User::query()->whereKey($user->id)->with('roles')->lockForUpdate()->firstOrFail();
+            $lockedProfile = DeveloperProfile::withTrashed()
+                ->where('user_id', $lockedUser->id)
+                ->lockForUpdate()
+                ->first();
+
+            $this->assertVerifiedDeveloperOwner($lockedUser, $lockedProfile, $lockedGame);
+
+            $targetStatus = GameReleaseStatus::from((string) $validated['release_status']);
+
+            if ($targetStatus === GameReleaseStatus::Released && ($lockedGame->official_age_category_id === null || ! $hasPublishedVersion)) {
+                $this->abortJson(
+                    status: Response::HTTP_CONFLICT,
+                    message: 'Game must have an official IGRS classification and published version before switching to Released.',
+                    code: 'GAME_NOT_CLASSIFIED',
+                );
+            }
+
+            $previousStatus = $lockedGame->release_status;
+            $previousReleaseDate = $lockedGame->release_date?->toDateString();
+
+            $lockedGame->release_status = $targetStatus;
+            if (array_key_exists('release_date', $validated)) {
+                $lockedGame->release_date = $validated['release_date'];
+            } elseif ($targetStatus === GameReleaseStatus::Released && $lockedGame->release_date === null) {
+                $lockedGame->release_date = now()->toDateString();
+            }
+            $lockedGame->save();
+
+            $this->auditLogService->record(
+                action: 'developer.release_status_updated',
+                auditable: $lockedGame,
+                actor: $lockedUser,
+                oldValues: [
+                    'release_status' => $previousStatus->value,
+                    'release_date' => $previousReleaseDate,
+                ],
+                newValues: [
+                    'release_status' => $lockedGame->release_status->value,
+                    'release_date' => $lockedGame->release_date?->toDateString(),
+                ],
+            );
+
+            return $lockedGame->fresh()->load([
+                'officialAgeCategory',
+                'genres' => fn ($q) => $q->orderBy('name'),
+                'platforms' => fn ($q) => $q->orderBy('name'),
+            ]);
+        });
+    }
+
     public function deleteDraft(User $user, Submission $submission): void
     {
-        DB::transaction(function () use ($user, $submission): void {
+        $submission->loadMissing('gameVersion');
+        $versionId = (int) ($submission->game_version_id);
+        $gameId = (int) ($submission->gameVersion?->game_id ?? 0);
+
+        DB::transaction(function () use ($user, $submission, $versionId, $gameId): void {
+            $lockedGame = $gameId > 0
+                ? Game::withTrashed()->whereKey($gameId)->lockForUpdate()->first()
+                : null;
+            $lockedVersion = GameVersion::withTrashed()
+                ->whereKey($versionId)
+                ->lockForUpdate()
+                ->first();
             $lockedSubmission = Submission::query()->whereKey($submission->id)->lockForUpdate()->firstOrFail();
 
             if (
                 $lockedSubmission->status !== SubmissionStatus::Draft
                 || Evaluation::query()->where('submission_id', $lockedSubmission->id)->exists()
                 || RatingDecision::query()->where('submission_id', $lockedSubmission->id)->exists()
+                || Submission::withTrashed()->where('parent_submission_id', $lockedSubmission->id)->exists()
             ) {
                 $this->abortJson(
                     status: Response::HTTP_CONFLICT,
-                    message: 'Only draft submissions without evaluation records may be permanently deleted.',
+                    message: 'Only draft submissions without evaluation records or child revisions may be permanently deleted.',
                     code: 'DRAFT_DELETE_FORBIDDEN',
                 );
             }
-
-            $lockedVersion = GameVersion::withTrashed()
-                ->whereKey($lockedSubmission->game_version_id)
-                ->lockForUpdate()
-                ->first();
-
-            $lockedGame = $lockedVersion instanceof GameVersion
-                ? Game::withTrashed()->whereKey($lockedVersion->game_id)->lockForUpdate()->first()
-                : null;
 
             $assets = GameAsset::withTrashed()
                 ->where('submission_id', $lockedSubmission->id)
@@ -812,5 +1218,132 @@ class GameSubmissionService
             'message' => $message,
             'code' => $code,
         ], $status));
+    }
+
+    /**
+     * @return array{game_id: int, version_id: int}
+     */
+    public function resolveSubmissionContextOrFail(Submission $submission): array
+    {
+        $submission->loadMissing('gameVersion.game');
+        $version = $submission->gameVersion;
+        $game = $version?->game;
+
+        if (! $version instanceof GameVersion || ! $game instanceof Game) {
+            $this->abortJson(
+                status: Response::HTTP_NOT_FOUND,
+                message: 'The parent game or version for this submission no longer exists.',
+                code: 'SUBMISSION_PARENT_NOT_FOUND',
+            );
+        }
+
+        return [
+            'game_id' => (int) $game->id,
+            'version_id' => (int) $version->id,
+        ];
+    }
+
+    private function assertVerifiedDeveloperOwner(User $user, ?DeveloperProfile $profile, Game $game): void
+    {
+        if (
+            ! $profile instanceof DeveloperProfile
+            || $profile->trashed()
+            || (int) $game->developer_profile_id !== (int) $profile->id
+        ) {
+            $this->abortJson(
+                status: Response::HTTP_FORBIDDEN,
+                message: 'You do not have permission to modify this game.',
+                code: 'SUBMISSION_ACCESS_FORBIDDEN',
+            );
+        }
+
+        if (
+            $user->account_status !== AccountStatus::Active
+            || ! $user->hasVerifiedEmail()
+            || $profile->verification_status !== DeveloperVerificationStatus::Verified
+            || ! $user->hasRole('developer')
+        ) {
+            $this->abortJson(
+                status: Response::HTTP_FORBIDDEN,
+                message: 'Only verified developer studios may perform this action.',
+                code: 'DEVELOPER_NOT_VERIFIED',
+            );
+        }
+    }
+
+    /**
+     * @return list<array{disk: string, key: string}>
+     */
+    private function cloneSubmissionAssets(Submission $source, Submission $target, User $actor): array
+    {
+        $assets = GameAsset::query()
+            ->where('submission_id', $source->id)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        /** @var list<array{disk: string, key: string}> $copiedFiles */
+        $copiedFiles = [];
+
+        try {
+            foreach ($assets as $asset) {
+                $copied = $this->assetStorageService->copyToSubmission($asset, $target);
+                $copiedFiles[] = [
+                    'disk' => $copied['storage_disk'],
+                    'key' => $copied['storage_key'],
+                ];
+
+                $clone = new GameAsset;
+                $clone->submission_id = $target->id;
+                $clone->uploaded_by = $actor->id;
+                $clone->asset_type = $asset->asset_type;
+                $clone->visibility = AssetVisibility::Private;
+                $clone->storage_disk = $copied['storage_disk'];
+                $clone->storage_key = $copied['storage_key'];
+                $clone->original_filename = $asset->original_filename;
+                $clone->mime_type = $asset->mime_type;
+                $clone->file_size_bytes = $asset->file_size_bytes;
+                $clone->sort_order = $asset->sort_order;
+                $clone->save();
+            }
+
+            return $copiedFiles;
+        } catch (Throwable $exception) {
+            foreach ($copiedFiles as $file) {
+                $this->safeDeleteFile($file['disk'], $file['key']);
+            }
+
+            throw $exception;
+        }
+    }
+
+    private function cloneSubmissionDeclaration(Submission $source, Submission $target, User $actor): void
+    {
+        $sourceDeclaration = ContentDeclaration::query()
+            ->where('submission_id', $source->id)
+            ->with('details')
+            ->first();
+
+        if (! $sourceDeclaration instanceof ContentDeclaration) {
+            return;
+        }
+
+        $declaration = new ContentDeclaration;
+        $declaration->submission_id = $target->id;
+        $declaration->declared_by = $actor->id;
+        $declaration->additional_notes = $sourceDeclaration->additional_notes;
+        $declaration->confirmed_accurate = false;
+        $declaration->declared_at = null;
+        $declaration->save();
+
+        foreach ($sourceDeclaration->details as $detail) {
+            $clonedDetail = new DeclarationDetail;
+            $clonedDetail->content_declaration_id = $declaration->id;
+            $clonedDetail->indicator_id = $detail->indicator_id;
+            $clonedDetail->is_present = $detail->is_present;
+            $clonedDetail->severity = $detail->severity;
+            $clonedDetail->developer_notes = $detail->developer_notes;
+            $clonedDetail->save();
+        }
     }
 }

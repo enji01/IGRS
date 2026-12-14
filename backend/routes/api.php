@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
 use App\Http\Controllers\Api\V1\Auth\VerificationController;
 use App\Http\Controllers\Api\V1\Developer\DeveloperAssetController;
+use App\Http\Controllers\Api\V1\Developer\DeveloperGameController;
 use App\Http\Controllers\Api\V1\Developer\DeveloperProfileController;
 use App\Http\Controllers\Api\V1\Developer\DeveloperSubmissionController;
 use App\Http\Controllers\Api\V1\Developer\TaxonomyController;
@@ -97,6 +98,22 @@ Route::prefix('v1')->group(function (): void {
                 ->can('create', Game::class)
                 ->name('api.v1.developer.games.store');
 
+            Route::prefix('games/{game}')
+                ->whereNumber('game')
+                ->group(function (): void {
+                    Route::get('/', [DeveloperGameController::class, 'show'])
+                        ->can('view', 'game')
+                        ->name('api.v1.developer.games.show');
+
+                    Route::post('/versions', [DeveloperGameController::class, 'storeVersion'])
+                        ->can('createVersion', 'game')
+                        ->name('api.v1.developer.games.versions.store');
+
+                    Route::patch('/release-status', [DeveloperGameController::class, 'updateReleaseStatus'])
+                        ->can('updateReleaseStatus', 'game')
+                        ->name('api.v1.developer.games.release-status.update');
+                });
+
             Route::prefix('submissions/{submission}')
                 ->whereNumber('submission')
                 ->group(function (): void {
@@ -129,6 +146,9 @@ Route::prefix('v1')->group(function (): void {
                     Route::post('/submit', [DeveloperSubmissionController::class, 'submit'])
                         ->can('submit', 'submission')
                         ->name('api.v1.developer.submissions.submit');
+
+                    Route::post('/revisions', [DeveloperSubmissionController::class, 'storeRevision'])
+                        ->name('api.v1.developer.submissions.revisions.store');
                 });
         });
 

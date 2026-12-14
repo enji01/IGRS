@@ -153,18 +153,20 @@ class EvaluatorReviewService
     public function startEvaluation(User $evaluator, Submission $submission): Submission
     {
         $this->assertParentNotDeleted($submission);
+        $targetVersionId = (int) $submission->game_version_id;
+        $gameId = (int) $submission->gameVersion->game_id;
 
-        return DB::transaction(function () use ($evaluator, $submission): Submission {
-            // Canonical lock hierarchy: Submission -> Evaluation -> GameVersion -> Game -> User
-            $lockedSubmission = Submission::query()->whereKey($submission->id)->lockForUpdate()->firstOrFail();
-            $lockedEvaluation = Evaluation::query()->where('submission_id', $lockedSubmission->id)->lockForUpdate()->first();
-            $lockedVersion = GameVersion::query()->whereKey($lockedSubmission->game_version_id)->lockForUpdate()->first();
-            $lockedGame = $lockedVersion instanceof GameVersion
-                ? Game::query()->whereKey($lockedVersion->game_id)->lockForUpdate()->first()
+        return DB::transaction(function () use ($evaluator, $submission, $targetVersionId, $gameId): Submission {
+            // Canonical top-down lock hierarchy: Game -> GameVersion (ORDER BY id) -> Submission -> Evaluation -> User
+            $lockedGame = Game::query()->whereKey($gameId)->lockForUpdate()->first();
+            $lockedVersion = GameVersion::query()->where('game_id', $gameId)->whereKey($targetVersionId)->lockForUpdate()->first();
+            $lockedSubmission = Submission::query()->whereKey($submission->id)->lockForUpdate()->first();
+            $lockedEvaluation = $lockedSubmission instanceof Submission
+                ? Evaluation::query()->where('submission_id', $lockedSubmission->id)->lockForUpdate()->first()
                 : null;
             $lockedEvaluator = User::query()->whereKey($evaluator->id)->with('roles')->lockForUpdate()->firstOrFail();
 
-            if (! $lockedVersion instanceof GameVersion || ! $lockedGame instanceof Game) {
+            if (! $lockedSubmission instanceof Submission || ! $lockedVersion instanceof GameVersion || ! $lockedGame instanceof Game) {
                 $this->abortJson(
                     status: Response::HTTP_NOT_FOUND,
                     message: 'The parent game or version for this submission no longer exists.',
@@ -227,18 +229,20 @@ class EvaluatorReviewService
     public function saveAssessment(User $evaluator, Submission $submission, array $validated): Evaluation
     {
         $this->assertParentNotDeleted($submission);
+        $targetVersionId = (int) $submission->game_version_id;
+        $gameId = (int) $submission->gameVersion->game_id;
 
-        return DB::transaction(function () use ($evaluator, $submission, $validated): Evaluation {
-            // Canonical lock hierarchy: Submission -> Evaluation -> GameVersion -> Game -> User
-            $lockedSubmission = Submission::query()->whereKey($submission->id)->lockForUpdate()->firstOrFail();
-            $lockedEvaluation = Evaluation::query()->where('submission_id', $lockedSubmission->id)->lockForUpdate()->first();
-            $lockedVersion = GameVersion::query()->whereKey($lockedSubmission->game_version_id)->lockForUpdate()->first();
-            $lockedGame = $lockedVersion instanceof GameVersion
-                ? Game::query()->whereKey($lockedVersion->game_id)->lockForUpdate()->first()
+        return DB::transaction(function () use ($evaluator, $submission, $validated, $targetVersionId, $gameId): Evaluation {
+            // Canonical top-down lock hierarchy: Game -> GameVersion -> Submission -> Evaluation -> User
+            $lockedGame = Game::query()->whereKey($gameId)->lockForUpdate()->first();
+            $lockedVersion = GameVersion::query()->where('game_id', $gameId)->whereKey($targetVersionId)->lockForUpdate()->first();
+            $lockedSubmission = Submission::query()->whereKey($submission->id)->lockForUpdate()->first();
+            $lockedEvaluation = $lockedSubmission instanceof Submission
+                ? Evaluation::query()->where('submission_id', $lockedSubmission->id)->lockForUpdate()->first()
                 : null;
             $lockedEvaluator = User::query()->whereKey($evaluator->id)->with('roles')->lockForUpdate()->firstOrFail();
 
-            if (! $lockedVersion instanceof GameVersion || ! $lockedGame instanceof Game) {
+            if (! $lockedSubmission instanceof Submission || ! $lockedVersion instanceof GameVersion || ! $lockedGame instanceof Game) {
                 $this->abortJson(
                     status: Response::HTTP_NOT_FOUND,
                     message: 'The parent game or version for this submission no longer exists.',
@@ -313,26 +317,18 @@ class EvaluatorReviewService
     public function storeDecision(User $evaluator, Submission $submission, array $validated): array
     {
         $this->assertParentNotDeleted($submission);
+        $targetVersionId = (int) $submission->game_version_id;
+        $gameId = (int) $submission->gameVersion->game_id;
 
-        return DB::transaction(function () use ($evaluator, $submission, $validated): array {
-            // Canonical lock hierarchy:
-            // Submission -> Evaluation -> GameVersion (target + published siblings ORDER BY id ASC) -> Game -> User
-            $lockedSubmission = Submission::query()->whereKey($submission->id)->lockForUpdate()->firstOrFail();
-            $lockedEvaluation = Evaluation::query()->where('submission_id', $lockedSubmission->id)->lockForUpdate()->first();
-
-            $targetVersion = GameVersion::query()->whereKey($lockedSubmission->game_version_id)->first();
-            if (! $targetVersion instanceof GameVersion) {
-                $this->abortJson(
-                    status: Response::HTTP_NOT_FOUND,
-                    message: 'The parent game or version for this submission no longer exists.',
-                    code: 'SUBMISSION_PARENT_NOT_FOUND',
-                );
-            }
+        return DB::transaction(function () use ($evaluator, $submission, $validated, $targetVersionId, $gameId): array {
+            // Canonical top-down lock hierarchy:
+            // Game -> GameVersion (target + published siblings ORDER BY id ASC) -> Submission -> Evaluation -> User
+            $lockedGame = Game::query()->whereKey($gameId)->lockForUpdate()->first();
 
             $lockedVersions = GameVersion::query()
-                ->where('game_id', $targetVersion->game_id)
-                ->where(function ($q) use ($targetVersion): void {
-                    $q->whereKey($targetVersion->id)
+                ->where('game_id', $gameId)
+                ->where(function ($q) use ($targetVersionId): void {
+                    $q->whereKey($targetVersionId)
                         ->orWhere('is_published_version', true);
                 })
                 ->orderBy('id')
@@ -341,11 +337,14 @@ class EvaluatorReviewService
                 ->keyBy('id');
 
             /** @var GameVersion|null $lockedVersion */
-            $lockedVersion = $lockedVersions->get($targetVersion->id);
-            $lockedGame = Game::query()->whereKey($targetVersion->game_id)->lockForUpdate()->first();
+            $lockedVersion = $lockedVersions->get($targetVersionId);
+            $lockedSubmission = Submission::query()->whereKey($submission->id)->lockForUpdate()->first();
+            $lockedEvaluation = $lockedSubmission instanceof Submission
+                ? Evaluation::query()->where('submission_id', $lockedSubmission->id)->lockForUpdate()->first()
+                : null;
             $lockedEvaluator = User::query()->whereKey($evaluator->id)->with('roles')->lockForUpdate()->firstOrFail();
 
-            if (! $lockedVersion instanceof GameVersion || ! $lockedGame instanceof Game) {
+            if (! $lockedSubmission instanceof Submission || ! $lockedVersion instanceof GameVersion || ! $lockedGame instanceof Game) {
                 $this->abortJson(
                     status: Response::HTTP_NOT_FOUND,
                     message: 'The parent game or version for this submission no longer exists.',

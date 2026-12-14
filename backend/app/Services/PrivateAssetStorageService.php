@@ -80,6 +80,53 @@ class PrivateAssetStorageService
         ];
     }
 
+    /**
+     * Copy an existing private asset file to a new submission directory cleanly.
+     *
+     * @return array{storage_disk: string, storage_key: string}
+     */
+    public function copyToSubmission(GameAsset $sourceAsset, Submission $targetSubmission): array
+    {
+        $sourceDiskName = $sourceAsset->storage_disk ?: self::DEFAULT_DISK;
+        $sourceDisk = Storage::disk($sourceDiskName);
+
+        if (! $sourceDisk->exists($sourceAsset->storage_key)) {
+            throw new HttpResponseException(response()->json([
+                'message' => 'A source asset file could not be found in storage.',
+                'code' => 'ASSET_SOURCE_MISSING',
+            ], Response::HTTP_CONFLICT));
+        }
+
+        $extension = self::MIME_EXTENSION_MAP[$sourceAsset->mime_type]
+            ?? (strtolower((string) pathinfo($sourceAsset->storage_key, PATHINFO_EXTENSION)) ?: 'bin');
+
+        $targetKey = sprintf('submissions/%d/%s.%s', $targetSubmission->id, Str::uuid()->toString(), $extension);
+        $targetDisk = Storage::disk(self::DEFAULT_DISK);
+
+        if ($sourceDiskName === self::DEFAULT_DISK) {
+            $copied = $targetDisk->copy($sourceAsset->storage_key, $targetKey);
+        } else {
+            $stream = $sourceDisk->readStream($sourceAsset->storage_key);
+            if (! is_resource($stream)) {
+                throw new RuntimeException('Failed to open source asset stream for cloning.');
+            }
+            try {
+                $copied = $targetDisk->writeStream($targetKey, $stream);
+            } finally {
+                fclose($stream);
+            }
+        }
+
+        if ($copied !== true) {
+            throw new RuntimeException('Failed to duplicate asset in private storage.');
+        }
+
+        return [
+            'storage_disk' => self::DEFAULT_DISK,
+            'storage_key' => $targetKey,
+        ];
+    }
+
     public function delete(?string $disk, ?string $storageKey): void
     {
         if (! is_string($storageKey) || $storageKey === '') {

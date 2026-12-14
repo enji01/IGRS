@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\DeveloperVerificationStatus;
 use App\Models\DeveloperProfile;
 use App\Models\Game;
 use App\Models\User;
@@ -35,6 +36,40 @@ class GamePolicy
     public function delete(User $user, Game $game): Response
     {
         return $this->ownsGame($user, $game);
+    }
+
+    public function createVersion(User $user, Game $game): Response
+    {
+        return $this->verifiedDeveloperOwnsGame($user, $game);
+    }
+
+    public function updateReleaseStatus(User $user, Game $game): Response
+    {
+        return $this->verifiedDeveloperOwnsGame($user, $game);
+    }
+
+    private function verifiedDeveloperOwnsGame(User $user, Game $game): Response
+    {
+        $ownership = $this->ownsGame($user, $game);
+        if ($ownership->denied()) {
+            return $ownership;
+        }
+
+        $user->loadMissing(['developerProfile', 'roles']);
+        $profile = $user->developerProfile;
+
+        if (
+            ! $profile instanceof DeveloperProfile
+            || $profile->verification_status !== DeveloperVerificationStatus::Verified
+            || ! $user->hasRole('developer')
+        ) {
+            return Response::deny(
+                'Only verified developer studios may manage versions or release status.',
+                'DEVELOPER_NOT_VERIFIED',
+            );
+        }
+
+        return Response::allow();
     }
 
     private function ownsGame(User $user, Game $game): Response

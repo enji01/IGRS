@@ -112,6 +112,16 @@ class SubmissionPolicy
 
     public function submit(User $user, Submission $submission): Response
     {
+        return $this->verifiedDeveloperOwnsSubmission($user, $submission);
+    }
+
+    public function createRevision(User $user, Submission $submission): Response
+    {
+        return $this->verifiedDeveloperOwnsSubmission($user, $submission);
+    }
+
+    private function verifiedDeveloperOwnsSubmission(User $user, Submission $submission): Response
+    {
         $ownership = $this->ownsSubmission($user, $submission);
         if ($ownership->denied()) {
             return $ownership;

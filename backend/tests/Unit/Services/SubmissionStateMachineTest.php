@@ -25,6 +25,7 @@ class SubmissionStateMachineTest extends TestCase
             [SubmissionStatus::Submitted, SubmissionStatus::Validation],
             [SubmissionStatus::Validation, SubmissionStatus::AiAnalysis],
             [SubmissionStatus::Validation, SubmissionStatus::AiUnavailable],
+            [SubmissionStatus::Validation, SubmissionStatus::WaitingForReview],
             [SubmissionStatus::Validation, SubmissionStatus::RevisionRequired],
             [SubmissionStatus::AiAnalysis, SubmissionStatus::WaitingForReview],
             [SubmissionStatus::AiAnalysis, SubmissionStatus::AiUnavailable],

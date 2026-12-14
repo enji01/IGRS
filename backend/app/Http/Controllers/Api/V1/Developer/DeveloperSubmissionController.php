@@ -148,7 +148,7 @@ class DeveloperSubmissionController extends Controller
     }
 
     /**
-     * Transition a complete Draft submission to Submitted status for verified developer studios (RULE-07, RULE-09, RULE-10).
+     * Transition a complete Draft submission to Submitted status for verified developer studios (RULE-07, RULE-08, RULE-09, RULE-10).
      *
      * @response array{message: string, data: SubmissionResource}
      */
@@ -164,5 +164,27 @@ class DeveloperSubmissionController extends Controller
             'message' => 'Game submission sent for IGRS verification and classification.',
             'data' => new SubmissionResource($submitted),
         ]);
+    }
+
+    /**
+     * Create an editable Draft revision attempt (attempt N+1) from a revision_required submission (RULE-09, RULE-11).
+     *
+     * Clones active private assets and content declaration into the new Draft while keeping parent attempt immutable.
+     *
+     * @response array{message: string, data: SubmissionResource}
+     */
+    public function storeRevision(Request $request, Submission $submission): JsonResponse
+    {
+        $this->gameSubmissionService->resolveSubmissionContextOrFail($submission);
+        Gate::authorize('createRevision', $submission);
+
+        /** @var User $user */
+        $user = $request->user();
+        $revision = $this->gameSubmissionService->createRevision($user, $submission);
+
+        return response()->json([
+            'message' => 'Revision draft created successfully from parent submission.',
+            'data' => new SubmissionResource($revision),
+        ], Response::HTTP_CREATED);
     }
 }
