@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\Developer\DeveloperAssetController;
 use App\Http\Controllers\Api\V1\Developer\DeveloperProfileController;
 use App\Http\Controllers\Api\V1\Developer\DeveloperSubmissionController;
 use App\Http\Controllers\Api\V1\Developer\TaxonomyController;
+use App\Http\Controllers\Api\V1\Evaluator\EvaluatorReviewController;
 use App\Http\Controllers\Api\V1\Profile\ProfileController;
 use App\Models\Game;
 use Illuminate\Http\JsonResponse;
@@ -148,6 +149,29 @@ Route::prefix('v1')->group(function (): void {
             Route::post('/ai-retry', [AiResultController::class, 'retry'])
                 ->can('retryAi', 'submission')
                 ->name('api.v1.submissions.ai-result.retry');
+        });
+
+    Route::prefix('evaluator')
+        ->middleware(['auth:sanctum', 'active_verified', 'role:evaluator', 'throttle:api-authenticated'])
+        ->group(function (): void {
+            Route::get('/queue', [EvaluatorReviewController::class, 'queue'])
+                ->name('api.v1.evaluator.queue.index');
+
+            Route::prefix('reviews/{submission}')
+                ->whereNumber('submission')
+                ->group(function (): void {
+                    Route::get('/', [EvaluatorReviewController::class, 'show'])
+                        ->name('api.v1.evaluator.reviews.show');
+
+                    Route::post('/start', [EvaluatorReviewController::class, 'start'])
+                        ->name('api.v1.evaluator.reviews.start');
+
+                    Route::put('/assessment', [EvaluatorReviewController::class, 'upsertAssessment'])
+                        ->name('api.v1.evaluator.reviews.assessment.upsert');
+
+                    Route::post('/decision', [EvaluatorReviewController::class, 'storeDecision'])
+                        ->name('api.v1.evaluator.reviews.decision.store');
+                });
         });
 
     Route::prefix('admin/developers')

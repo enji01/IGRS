@@ -45,6 +45,12 @@ class SubmissionResource extends JsonResource
                     ? new AiResultResource($this->aiResult)
                     : null,
             ),
+            'evaluation' => $this->whenLoaded(
+                'evaluation',
+                fn (): ?EvaluationResource => $this->evaluation !== null
+                    ? new EvaluationResource($this->evaluation)
+                    : null,
+            ),
         ];
     }
 }

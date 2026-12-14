@@ -63,6 +63,53 @@ class SubmissionPolicy
         );
     }
 
+    public function viewForEvaluation(User $user, Submission $submission): Response
+    {
+        return $this->authorizeEvaluatorAccess($user, $submission);
+    }
+
+    public function evaluate(User $user, Submission $submission): Response
+    {
+        return $this->authorizeEvaluatorAccess($user, $submission);
+    }
+
+    private function authorizeEvaluatorAccess(User $user, Submission $submission): Response
+    {
+        $user->loadMissing('roles');
+
+        if (! $user->hasRole('evaluator')) {
+            return Response::deny(
+                'Only users with the evaluator role may review game submissions.',
+                'EVALUATOR_ROLE_REQUIRED',
+            );
+        }
+
+        if ($submission->status === SubmissionStatus::Draft) {
+            return Response::deny(
+                'Draft submissions cannot be accessed in the Evaluator Workbench.',
+                'DRAFT_NOT_EVALUABLE',
+            );
+        }
+
+        $submission->loadMissing('gameVersion.game');
+        $game = $submission->gameVersion?->game;
+        $userStudioId = DeveloperProfile::withTrashed()
+            ->where('user_id', $user->id)
+            ->value('id');
+
+        if (
+            (int) $submission->submitted_by === (int) $user->id
+            || ($game instanceof Game && $userStudioId !== null && (int) $game->developer_profile_id === (int) $userStudioId)
+        ) {
+            return Response::deny(
+                'Evaluators cannot review or classify games submitted by themselves or their own studio.',
+                'SELF_EVALUATION_FORBIDDEN',
+            );
+        }
+
+        return Response::allow();
+    }
+
     public function submit(User $user, Submission $submission): Response
     {
         $ownership = $this->ownsSubmission($user, $submission);

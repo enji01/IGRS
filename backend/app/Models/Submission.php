@@ -69,4 +69,14 @@ class Submission extends Model
     {
         return $this->hasMany(AiJobLog::class);
     }
+
+    public function evaluation(): HasOne
+    {
+        return $this->hasOne(Evaluation::class);
+    }
+
+    public function ratingDecisions(): HasMany
+    {
+        return $this->hasMany(RatingDecision::class);
+    }
 }
