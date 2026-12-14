@@ -259,11 +259,13 @@ class AppServiceProvider extends ServiceProvider
                     'api.v1.developer.games.versions.store',
                     'api.v1.developer.submissions.assets.store',
                     'api.v1.developer.submissions.revisions.store',
+                    'api.v1.admin.settings.indicators.store',
                 ], true) && is_array($operation->responses)) {
                     $description201 = match ($routeName) {
                         'api.v1.developer.games.store' => 'Game metadata, initial v1.0.0 version, and Draft submission created.',
                         'api.v1.developer.games.versions.store' => 'New game version (Minor Patch or Content Update) and Draft submission created.',
                         'api.v1.developer.submissions.revisions.store' => 'Editable Draft revision attempt created from revision_required parent.',
+                        'api.v1.admin.settings.indicators.store' => 'Classification indicator registered in IGRS master settings.',
                         default => 'Private submission asset uploaded and persisted.',
                     };
                     foreach ($operation->responses as $response) {
@@ -295,10 +297,22 @@ class AppServiceProvider extends ServiceProvider
                     'api.v1.evaluator.reviews.start',
                     'api.v1.evaluator.reviews.assessment.upsert',
                     'api.v1.evaluator.reviews.decision.store',
+                    'api.v1.admin.settings.categories.update',
+                    'api.v1.admin.settings.indicators.update',
+                    'api.v1.admin.users.destroy',
+                    'api.v1.admin.users.restore',
                 ], true)) {
+                    $description404 = match ($routeName) {
+                        'api.v1.admin.users.destroy', 'api.v1.admin.users.restore' => 'Target user account not found or already archived (USER_NOT_FOUND).',
+                        'api.v1.admin.settings.categories.update' => 'IGRS classification category not found.',
+                        'api.v1.admin.settings.indicators.update' => 'Classification indicator not found (INDICATOR_NOT_FOUND).',
+                        'api.v1.notifications.read' => 'Notification record not found.',
+                        default => 'Game, submission, or scoped asset record not found.',
+                    };
+
                     $operation->addResponse(
                         OpenApiResponse::make(404)
-                            ->setDescription('Game, submission, or scoped asset record not found.')
+                            ->setDescription($description404)
                             ->setContent('application/json', $errorSchema),
                     );
                 }
@@ -317,10 +331,18 @@ class AppServiceProvider extends ServiceProvider
                     'api.v1.evaluator.reviews.start',
                     'api.v1.evaluator.reviews.assessment.upsert',
                     'api.v1.evaluator.reviews.decision.store',
+                    'api.v1.admin.settings.indicators.update',
+                    'api.v1.admin.users.restore',
                 ], true)) {
+                    $description409 = match ($routeName) {
+                        'api.v1.admin.settings.indicators.update' => 'Cannot deactivate the last active classification indicator (CANNOT_DEACTIVATE_LAST_INDICATOR).',
+                        'api.v1.admin.users.restore' => 'Target user account is not archived (USER_NOT_ARCHIVED).',
+                        default => 'Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).',
+                    };
+
                     $operation->addResponse(
                         OpenApiResponse::make(409)
-                            ->setDescription('Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).')
+                            ->setDescription($description409)
                             ->setContent('application/json', $errorSchema),
                     );
                 }
@@ -348,7 +370,7 @@ class AppServiceProvider extends ServiceProvider
                     );
                 }
 
-                if ($routeName === 'api.v1.notifications.index') {
+                if (in_array($routeName, ['api.v1.notifications.index', 'api.v1.admin.users.destroy'], true)) {
                     $validationErrorsSchema = Schema::fromType(
                         (new ObjectType)
                             ->addProperty('message', new StringType)
@@ -356,9 +378,13 @@ class AppServiceProvider extends ServiceProvider
                             ->setRequired(['message', 'errors']),
                     );
 
+                    $description422 = $routeName === 'api.v1.admin.users.destroy'
+                        ? 'Self-archive or archiving the last active verified Administrator is blocked.'
+                        : 'Invalid notification filter or pagination query parameters.';
+
                     $operation->addResponse(
                         OpenApiResponse::make(422)
-                            ->setDescription('Invalid notification filter or pagination query parameters.')
+                            ->setDescription($description422)
                             ->setContent('application/json', $validationErrorsSchema),
                     );
                 }

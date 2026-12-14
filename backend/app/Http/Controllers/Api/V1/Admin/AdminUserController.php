@@ -29,10 +29,18 @@ class AdminUserController extends Controller
      */
     public function index(Request $request): AnonymousResourceCollection
     {
+        if ($request->has('include_trashed') && is_string($request->query('include_trashed'))) {
+            $raw = strtolower($request->query('include_trashed'));
+            if (in_array($raw, ['true', 'false'], true)) {
+                $request->merge(['include_trashed' => $raw === 'true']);
+            }
+        }
+
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'role' => ['nullable', 'string', 'max:50'],
             'account_status' => ['nullable', 'string', 'in:active,suspended'],
+            'include_trashed' => ['nullable', 'boolean'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
 
@@ -88,6 +96,42 @@ class AdminUserController extends Controller
         return response()->json([
             'message' => 'User status updated successfully.',
             'data' => new UserResource($updatedUser),
+        ]);
+    }
+
+    /**
+     * Soft-delete (archive) a user account and revoke all active Sanctum tokens (RULE-11).
+     *
+     * Blocks self-archive and archiving the last active verified Administrator inside a deterministic lock transaction.
+     *
+     * @response array{message: string, data: UserResource}
+     */
+    public function destroy(Request $request, User $user): JsonResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        $archived = $this->adminUserRoleService->archiveUser($actor, $user);
+
+        return response()->json([
+            'message' => 'User account archived successfully.',
+            'data' => new UserResource($archived),
+        ]);
+    }
+
+    /**
+     * Restore a previously soft-deleted user account while preserving audit trail integrity (RULE-11).
+     *
+     * @response array{message: string, data: UserResource}
+     */
+    public function restore(Request $request, int $userId): JsonResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        $restored = $this->adminUserRoleService->restoreUser($actor, $userId);
+
+        return response()->json([
+            'message' => 'User account restored successfully.',
+            'data' => new UserResource($restored),
         ]);
     }
 }
