@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\Developer\DeveloperProfileController;
 use App\Http\Controllers\Api\V1\Developer\DeveloperSubmissionController;
 use App\Http\Controllers\Api\V1\Developer\TaxonomyController;
 use App\Http\Controllers\Api\V1\Evaluator\EvaluatorReviewController;
+use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\Profile\ProfileController;
 use App\Models\Game;
 use Illuminate\Http\JsonResponse;
@@ -91,6 +92,9 @@ Route::prefix('v1')->group(function (): void {
             Route::get('/taxonomies', [TaxonomyController::class, 'index'])
                 ->name('api.v1.developer.taxonomies.index');
 
+            Route::get('/dashboard', [DeveloperGameController::class, 'dashboard'])
+                ->name('api.v1.developer.dashboard');
+
             Route::get('/games', [DeveloperSubmissionController::class, 'index'])
                 ->name('api.v1.developer.games.index');
 
@@ -149,7 +153,24 @@ Route::prefix('v1')->group(function (): void {
 
                     Route::post('/revisions', [DeveloperSubmissionController::class, 'storeRevision'])
                         ->name('api.v1.developer.submissions.revisions.store');
+
+                    Route::get('/tracker', [DeveloperSubmissionController::class, 'tracker'])
+                        ->name('api.v1.developer.submissions.tracker');
                 });
+        });
+
+    Route::prefix('notifications')
+        ->middleware(['auth:sanctum', 'active_verified', 'throttle:api-authenticated'])
+        ->group(function (): void {
+            Route::get('/', [NotificationController::class, 'index'])
+                ->name('api.v1.notifications.index');
+
+            Route::post('/read-all', [NotificationController::class, 'markAllRead'])
+                ->name('api.v1.notifications.read-all');
+
+            Route::patch('/{notification}/read', [NotificationController::class, 'markRead'])
+                ->whereNumber('notification')
+                ->name('api.v1.notifications.read');
         });
 
     Route::get('/assets/{gameAsset}', AssetStreamController::class)

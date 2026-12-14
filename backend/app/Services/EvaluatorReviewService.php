@@ -32,6 +32,7 @@ class EvaluatorReviewService
     public function __construct(
         private readonly SubmissionStateMachine $stateMachine,
         private readonly AuditLogService $auditLogService,
+        private readonly InAppNotificationService $inAppNotificationService,
     ) {}
 
     /**
@@ -457,6 +458,41 @@ class EvaluatorReviewService
             );
 
             $loadedSubmission = $this->loadSubmissionForWorkbench($lockedSubmission);
+            $targetSubId = (int) $lockedSubmission->id;
+            $gameTitle = (string) $lockedGame->title;
+            $ageCode = $ageCategory?->code;
+
+            DB::afterCommit(function () use ($targetSubId, $gameTitle, $decisionType, $ageCode): void {
+                [$title, $body] = match ($decisionType) {
+                    'approved' => [
+                        "Klasifikasi Resmi Diterbitkan — {$gameTitle}",
+                        $ageCode !== null
+                            ? "Pengajuan disetujui dengan kategori resmi IGRS {$ageCode}."
+                            : 'Pengajuan telah disetujui Evaluator.',
+                    ],
+                    'revision_required' => [
+                        "Permintaan Revisi Evaluasi — {$gameTitle}",
+                        'Evaluator meminta perbaikan aset atau deklarasi konten sebelum klasifikasi dapat diterbitkan.',
+                    ],
+                    default => [
+                        "Keputusan Evaluasi: Ditolak — {$gameTitle}",
+                        'Pengajuan ditolak oleh Evaluator. Periksa catatan keputusan resmi pada Tracker Pengajuan.',
+                    ],
+                };
+
+                $this->inAppNotificationService->notifySubmissionDeveloperOwner(
+                    submissionId: $targetSubId,
+                    eventType: "decision_{$decisionType}",
+                    title: $title,
+                    body: $body,
+                    actionUrl: "/developer/submissions/{$targetSubId}",
+                    metadata: [
+                        'submission_id' => $targetSubId,
+                        'decision' => $decisionType,
+                        'age_category_code' => $ageCode,
+                    ],
+                );
+            });
 
             return [
                 'submission' => $loadedSubmission,

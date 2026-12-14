@@ -38,6 +38,7 @@ class DeveloperVerificationService
 
     public function __construct(
         private readonly AuditLogService $auditLogService,
+        private readonly InAppNotificationService $inAppNotificationService,
     ) {}
 
     public function getOwnProfile(User $user): DeveloperProfile
@@ -113,6 +114,20 @@ class DeveloperVerificationService
                         'verification_status' => DeveloperVerificationStatus::Pending->value,
                     ],
                 );
+
+                $studioName = (string) $profile->studio_name;
+                $applicantUserId = (int) $lockedUser->id;
+                DB::afterCommit(function () use ($studioName, $applicantUserId): void {
+                    $this->inAppNotificationService->notifyRoles(
+                        roleSlugs: ['admin'],
+                        eventType: 'developer_profile_registered',
+                        title: "Pengajuan Studio Developer Baru — {$studioName}",
+                        body: 'Profil studio developer baru menunggu verifikasi Administrator.',
+                        actionUrl: '/admin/developers',
+                        metadata: ['studio_name' => $studioName],
+                        excludeUserIds: [$applicantUserId],
+                    );
+                });
 
                 return $profile;
             });
@@ -351,6 +366,22 @@ class DeveloperVerificationService
                 'verifier:id,full_name,username',
             ]);
 
+            $targetUserId = (int) $lockedTargetUser->id;
+            $studioName = (string) $lockedProfile->studio_name;
+            $isApproved = $targetStatus === DeveloperVerificationStatus::Verified;
+            DB::afterCommit(function () use ($targetUserId, $studioName, $isApproved): void {
+                $this->inAppNotificationService->notifyAccountIfEligible(
+                    userId: $targetUserId,
+                    eventType: $isApproved ? 'developer_profile_verified' : 'developer_profile_rejected',
+                    title: $isApproved ? "Studio Developer Disetujui — {$studioName}" : "Pengajuan Studio Ditolak — {$studioName}",
+                    body: $isApproved
+                        ? 'Selamat! Profil studio Anda terverifikasi dan kini dapat mengirimkan pengajuan klasifikasi IGRS.'
+                        : 'Pengajuan verifikasi studio ditolak. Silakan periksa catatan Administrator dan ajukan pembaruan.',
+                    actionUrl: '/developer/register',
+                    metadata: ['studio_name' => $studioName, 'verified' => $isApproved],
+                );
+            });
+
             return $lockedProfile;
         });
     }
@@ -392,6 +423,20 @@ class DeveloperVerificationService
             oldValues: $oldValues,
             newValues: $newValues,
         );
+
+        $studioName = (string) $lockedProfile->studio_name;
+        $applicantUserId = (int) $lockedUser->id;
+        DB::afterCommit(function () use ($studioName, $applicantUserId): void {
+            $this->inAppNotificationService->notifyRoles(
+                roleSlugs: ['admin'],
+                eventType: 'developer_profile_registered',
+                title: "Pengajuan Ulang Studio Developer — {$studioName}",
+                body: 'Developer memperbarui profil studio yang ditolak dan menunggu verifikasi ulang Administrator.',
+                actionUrl: '/admin/developers',
+                metadata: ['studio_name' => $studioName, 'resubmitted' => true],
+                excludeUserIds: [$applicantUserId],
+            );
+        });
 
         return $lockedProfile;
     }

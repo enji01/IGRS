@@ -13,6 +13,7 @@ use App\Enums\VersionUpdateType;
 use App\Jobs\AnalyzeSubmissionJob;
 use App\Models\AiJobLog;
 use App\Models\AiResult;
+use App\Models\AuditLog;
 use App\Models\ClassificationIndicator;
 use App\Models\ContentDeclaration;
 use App\Models\DeclarationDetail;
@@ -61,6 +62,7 @@ class GameSubmissionService
         private readonly SubmissionStateMachine $stateMachine,
         private readonly PrivateAssetStorageService $assetStorageService,
         private readonly AuditLogService $auditLogService,
+        private readonly InAppNotificationService $inAppNotificationService,
     ) {}
 
     /**
@@ -195,6 +197,188 @@ class GameSubmissionService
                     ]),
             ]),
         ]);
+    }
+
+    /**
+     * @return array{
+     *     submission: Submission,
+     *     ai_result: ?AiResult,
+     *     latest_ai_job: ?AiJobLog,
+     *     decision_history: Collection<int, RatingDecision>,
+     *     audit_timeline: Collection<int, AuditLog>
+     * }
+     */
+    public function getSubmissionTrackerBundle(Submission $submission): array
+    {
+        $loadedSubmission = $submission->fresh()->load([
+            'gameVersion.game.officialAgeCategory',
+            'gameVersion.game.genres' => fn ($q) => $q->orderBy('name'),
+            'gameVersion.game.platforms' => fn ($q) => $q->orderBy('name'),
+            'assets' => fn ($q) => $q->orderBy('sort_order')->orderBy('id'),
+            'contentDeclaration.details.indicator.defaultMinAgeCategory',
+        ]);
+
+        $aiResult = AiResult::query()
+            ->where('submission_id', $submission->id)
+            ->first();
+
+        $latestAiJob = AiJobLog::query()
+            ->where('submission_id', $submission->id)
+            ->orderByDesc('id')
+            ->first();
+
+        $decisionHistory = RatingDecision::query()
+            ->with([
+                'submission:id,game_version_id,attempt_number',
+                'submission.gameVersion' => fn ($q) => $q->withTrashed()->select(['id', 'game_id', 'version_number']),
+                'decider:id,full_name,username',
+                'ageCategory',
+            ])
+            ->whereHas('submission', function ($query) use ($loadedSubmission): void {
+                $query->withTrashed()->where('game_version_id', $loadedSubmission->game_version_id);
+            })
+            ->orderByDesc('decided_at')
+            ->orderByDesc('id')
+            ->get();
+
+        $auditTimeline = AuditLog::query()
+            ->where('auditable_type', $submission->getMorphClass())
+            ->where('auditable_id', $submission->id)
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get(['id', 'action', 'actor_type', 'created_at']);
+
+        return [
+            'submission' => $loadedSubmission,
+            'ai_result' => $aiResult,
+            'latest_ai_job' => $latestAiJob,
+            'decision_history' => $decisionHistory,
+            'audit_timeline' => $auditTimeline,
+        ];
+    }
+
+    /**
+     * @return array{
+     *     studio_profile: ?DeveloperProfile,
+     *     profile_archived: bool,
+     *     counts: array{
+     *         total_games: int,
+     *         draft_count: int,
+     *         in_review_count: int,
+     *         revision_required_count: int,
+     *         approved_count: int,
+     *         rejected_count: int,
+     *         released_count: int
+     *     },
+     *     recent_submissions: Collection<int, Game>,
+     *     unread_notifications_count: int
+     * }
+     */
+    public function getDeveloperDashboard(User $user): array
+    {
+        $profile = DeveloperProfile::withTrashed()
+            ->where('user_id', $user->id)
+            ->first();
+
+        $unreadCount = $this->inAppNotificationService->unreadCountForUser($user);
+        $zeroCounts = [
+            'total_games' => 0,
+            'draft_count' => 0,
+            'in_review_count' => 0,
+            'revision_required_count' => 0,
+            'approved_count' => 0,
+            'rejected_count' => 0,
+            'released_count' => 0,
+        ];
+
+        if (! $profile instanceof DeveloperProfile || $profile->trashed()) {
+            return [
+                'studio_profile' => null,
+                'profile_archived' => $profile instanceof DeveloperProfile && $profile->trashed(),
+                'counts' => $zeroCounts,
+                'recent_submissions' => new Collection,
+                'unread_notifications_count' => $unreadCount,
+            ];
+        }
+
+        $gameSummaries = Game::query()
+            ->where('developer_profile_id', $profile->id)
+            ->select(['id', 'release_status'])
+            ->selectSub(function ($sub): void {
+                $sub->from('submissions')
+                    ->join('game_versions', 'game_versions.id', '=', 'submissions.game_version_id')
+                    ->whereColumn('game_versions.game_id', 'games.id')
+                    ->whereNull('game_versions.deleted_at')
+                    ->whereNull('submissions.deleted_at')
+                    ->orderByDesc('submissions.id')
+                    ->limit(1)
+                    ->select('submissions.status');
+            }, 'latest_status')
+            ->get();
+
+        $inReviewStatuses = [
+            SubmissionStatus::Submitted->value,
+            SubmissionStatus::Validation->value,
+            SubmissionStatus::AiAnalysis->value,
+            SubmissionStatus::WaitingForReview->value,
+            SubmissionStatus::AiUnavailable->value,
+            SubmissionStatus::UnderEvaluation->value,
+        ];
+
+        $counts = [
+            'total_games' => $gameSummaries->count(),
+            'draft_count' => 0,
+            'in_review_count' => 0,
+            'revision_required_count' => 0,
+            'approved_count' => 0,
+            'rejected_count' => 0,
+            'released_count' => 0,
+        ];
+
+        foreach ($gameSummaries as $row) {
+            $releaseStatus = $row->release_status instanceof GameReleaseStatus
+                ? $row->release_status->value
+                : (string) $row->release_status;
+            if ($releaseStatus === GameReleaseStatus::Released->value) {
+                $counts['released_count']++;
+            }
+
+            $latestStatus = (string) ($row->latest_status ?? '');
+            if ($latestStatus === SubmissionStatus::Draft->value) {
+                $counts['draft_count']++;
+            } elseif (in_array($latestStatus, $inReviewStatuses, true)) {
+                $counts['in_review_count']++;
+            } elseif ($latestStatus === SubmissionStatus::RevisionRequired->value) {
+                $counts['revision_required_count']++;
+            } elseif ($latestStatus === SubmissionStatus::Approved->value) {
+                $counts['approved_count']++;
+            } elseif ($latestStatus === SubmissionStatus::Rejected->value) {
+                $counts['rejected_count']++;
+            }
+        }
+
+        $recentSubmissions = Game::query()
+            ->where('developer_profile_id', $profile->id)
+            ->with([
+                'officialAgeCategory',
+                'genres' => fn ($q) => $q->orderBy('name'),
+                'platforms' => fn ($q) => $q->orderBy('name'),
+                'versions' => fn ($q) => $q->latest('id')->with([
+                    'submissions' => fn ($sq) => $sq->latest('id')->withCount('assets'),
+                ]),
+            ])
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->limit(5)
+            ->get();
+
+        return [
+            'studio_profile' => $profile,
+            'profile_archived' => false,
+            'counts' => $counts,
+            'recent_submissions' => $recentSubmissions,
+            'unread_notifications_count' => $unreadCount,
+        ];
     }
 
     public function loadFullSubmission(Submission $submission): Submission
@@ -648,6 +832,18 @@ class GameSubmissionService
                         'user_agent' => 'igrs-version-router',
                     ],
                 );
+                $targetSubId = (int) $lockedSubmission->id;
+                $gameTitle = (string) $lockedGame->title;
+                DB::afterCommit(function () use ($targetSubId, $gameTitle): void {
+                    $this->inAppNotificationService->notifyEligibleEvaluatorsForSubmission(
+                        submissionId: $targetSubId,
+                        eventType: 'minor_patch_ready_for_review',
+                        title: "Minor Patch Siap Verifikasi — {$gameTitle}",
+                        body: 'Pembaruan Minor Patch telah diteruskan langsung ke antrean verifikasi ringan Evaluator.',
+                        actionUrl: "/evaluator/reviews/{$targetSubId}",
+                        metadata: ['submission_id' => $targetSubId, 'update_type' => 'minor_patch'],
+                    );
+                });
             }
 
             return $this->loadFullSubmission($lockedSubmission);

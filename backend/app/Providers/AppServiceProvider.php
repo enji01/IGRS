@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\InAppNotification;
+use App\Policies\InAppNotificationPolicy;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\Contact;
 use Dedoc\Scramble\Support\Generator\License;
@@ -21,6 +23,7 @@ use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -42,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Model::preventLazyLoading(! app()->isProduction());
+        Gate::policy(InAppNotification::class, InAppNotificationPolicy::class);
 
         $this->configureRateLimiters();
         $this->configureNotificationUrls();
@@ -283,6 +287,8 @@ class AppServiceProvider extends ServiceProvider
                     'api.v1.developer.submissions.declaration.upsert',
                     'api.v1.developer.submissions.submit',
                     'api.v1.developer.submissions.revisions.store',
+                    'api.v1.developer.submissions.tracker',
+                    'api.v1.notifications.read',
                     'api.v1.submissions.ai-result.show',
                     'api.v1.submissions.ai-result.retry',
                     'api.v1.evaluator.reviews.show',
@@ -338,6 +344,21 @@ class AppServiceProvider extends ServiceProvider
                     $operation->addResponse(
                         OpenApiResponse::make(422)
                             ->setDescription('Minimum submission completeness or active content declaration requirements not met.')
+                            ->setContent('application/json', $validationErrorsSchema),
+                    );
+                }
+
+                if ($routeName === 'api.v1.notifications.index') {
+                    $validationErrorsSchema = Schema::fromType(
+                        (new ObjectType)
+                            ->addProperty('message', new StringType)
+                            ->addProperty('errors', new ObjectType)
+                            ->setRequired(['message', 'errors']),
+                    );
+
+                    $operation->addResponse(
+                        OpenApiResponse::make(422)
+                            ->setDescription('Invalid notification filter or pagination query parameters.')
                             ->setContent('application/json', $validationErrorsSchema),
                     );
                 }
