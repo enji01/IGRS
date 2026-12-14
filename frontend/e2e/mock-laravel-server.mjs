@@ -65,6 +65,21 @@ function createInitialState() {
         created_at: createdAt,
       },
       {
+        id: 52,
+        full_name: "Budi Version Dev",
+        username: "budi_version",
+        email: "versiondev@example.com",
+        password: "Password123",
+        profile_picture: null,
+        account_status: "active",
+        email_verified_at: createdAt,
+        roles: [
+          { id: 1, slug: "player", name: "Player" },
+          { id: 2, slug: "developer", name: "Developer" },
+        ],
+        created_at: createdAt,
+      },
+      {
         id: 99,
         full_name: "Sari Admin",
         username: "sari_admin",
@@ -124,6 +139,23 @@ function createInitialState() {
         contact_email: "hello@garudagames.id",
         contact_phone: "+62-813-9999",
         supporting_document_note: "Verified studio for evaluator E2E.",
+        verification_status: "verified",
+        verified_by: 99,
+        verified_at: createdAt,
+        rejection_reason: null,
+        deleted_at: null,
+        created_at: createdAt,
+        updated_at: createdAt,
+      },
+      {
+        id: 52,
+        user_id: 52,
+        studio_name: "Archipelago Games E2E",
+        country: "Indonesia",
+        website_url: "https://archipelago.example.com/",
+        contact_email: "dev@archipelago.id",
+        contact_phone: "+62-814-8888",
+        supporting_document_note: "Verified studio for version/revision E2E.",
         verification_status: "verified",
         verified_by: 99,
         verified_at: createdAt,
@@ -429,6 +461,159 @@ function createInitialState() {
         evaluation: null,
         decisions: [],
       },
+      {
+        id: 504,
+        game_id: 504,
+        developer_profile_id: 52,
+        submitted_by: 52,
+        title: "Pendekar Majapahit E2E",
+        slug: "pendekar-majapahit-e2e",
+        description: "Game aksi sejarah Nusantara versi perdana siap rilis.",
+        publisher_name: "Archipelago Pub",
+        game_mode: "single_player",
+        primary_language: "Indonesian",
+        genre_ids: [1, 2],
+        platform_ids: [1],
+        version_id: 504,
+        version_number: "1.0.0",
+        update_type: "initial_release",
+        changelog: "Rilis resmi v1.0.0 terklasifikasi 13+.",
+        is_published_version: true,
+        published_at: createdAt,
+        release_status: "unreleased",
+        release_date: null,
+        attempt_number: 1,
+        status: "approved",
+        submitted_at: createdAt,
+        created_at: createdAt,
+        updated_at: createdAt,
+        official_age_category: {
+          id: 4,
+          code: "13+",
+          name: "13 Tahun Ke Atas",
+          min_age: 13,
+          description: "Kekerasan fantasi ringan hingga sedang.",
+          sort_order: 4,
+        },
+        assets: [
+          {
+            id: 921,
+            submission_id: 504,
+            asset_type: "cover",
+            visibility: "private",
+            original_filename: "majapahit-cover.png",
+            mime_type: "image/png",
+            file_size_bytes: 67,
+            sort_order: 0,
+            stream_url: `http://127.0.0.1:${PORT}/api/v1/assets/921`,
+            bytes: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=", "base64"),
+          },
+          {
+            id: 922,
+            submission_id: 504,
+            asset_type: "screenshot",
+            visibility: "private",
+            original_filename: "majapahit-shot.png",
+            mime_type: "image/png",
+            file_size_bytes: 67,
+            sort_order: 1,
+            stream_url: `http://127.0.0.1:${PORT}/api/v1/assets/922`,
+            bytes: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=", "base64"),
+          },
+        ],
+        content_declaration: {
+          id: 704,
+          submission_id: 504,
+          declared_by: 52,
+          additional_notes: "Deklarasi resmi v1.0.0.",
+          confirmed_accurate: true,
+          declared_at: createdAt,
+          details: [
+            { id: 805, indicator_id: 1, is_present: true, severity: "mild", developer_notes: "Pertarungan klasik." },
+            { id: 806, indicator_id: 2, is_present: false, severity: "none", developer_notes: null },
+          ],
+        },
+        ai_result: null,
+        evaluation: null,
+        decisions: [
+          {
+            id: 951,
+            decision: "approved",
+            decision_reason: "Seluruh aset sesuai kategori 13+.",
+            ai_agreed: null,
+            decided_at: createdAt,
+            age_category: { id: 4, code: "13+", name: "13 Tahun Ke Atas", min_age: 13, description: "Kekerasan ringan.", sort_order: 4 },
+            decider: { id: 60, full_name: "Nadia Evaluator IGRS", username: "demo_evaluator" },
+          },
+        ],
+      },
+      {
+        id: 505,
+        game_id: 505,
+        developer_profile_id: 52,
+        submitted_by: 52,
+        title: "Legenda Khatulistiwa Revisi",
+        slug: "legenda-khatulistiwa-revisi",
+        description: "Game petualangan yang membutuhkan perbaikan screenshot.",
+        publisher_name: "Archipelago Pub",
+        game_mode: "single_player",
+        primary_language: "Indonesian",
+        genre_ids: [1],
+        platform_ids: [1],
+        version_id: 505,
+        version_number: "1.0.0",
+        update_type: "initial_release",
+        changelog: "Rilis awal menunggu revisi.",
+        is_published_version: false,
+        published_at: null,
+        release_status: "unreleased",
+        release_date: null,
+        attempt_number: 1,
+        status: "revision_required",
+        submitted_at: createdAt,
+        created_at: createdAt,
+        updated_at: createdAt,
+        official_age_category: null,
+        assets: [
+          {
+            id: 923,
+            submission_id: 505,
+            asset_type: "cover",
+            visibility: "private",
+            original_filename: "revisi-cover.png",
+            mime_type: "image/png",
+            file_size_bytes: 67,
+            sort_order: 0,
+            stream_url: `http://127.0.0.1:${PORT}/api/v1/assets/923`,
+            bytes: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=", "base64"),
+          },
+        ],
+        content_declaration: {
+          id: 705,
+          submission_id: 505,
+          declared_by: 52,
+          additional_notes: "Versi 1.0.",
+          confirmed_accurate: true,
+          declared_at: createdAt,
+          details: [
+            { id: 807, indicator_id: 1, is_present: false, severity: "none", developer_notes: null },
+            { id: 808, indicator_id: 2, is_present: false, severity: "none", developer_notes: null },
+          ],
+        },
+        ai_result: null,
+        evaluation: null,
+        decisions: [
+          {
+            id: 952,
+            decision: "revision_required",
+            decision_reason: "Mohon perbaiki screenshot HUD pertarungan.",
+            ai_agreed: null,
+            decided_at: createdAt,
+            age_category: null,
+            decider: { id: 60, full_name: "Nadia Evaluator IGRS", username: "demo_evaluator" },
+          },
+        ],
+      },
     ],
     nextSubmissionId: 600,
     nextAssetId: 1000,
@@ -551,8 +736,8 @@ function readRawBuffer(req) {
 function serializeSubmission(sub) {
   return {
     id: sub.id,
-    game_version_id: sub.game_id,
-    parent_submission_id: null,
+    game_version_id: sub.version_id ?? sub.game_id,
+    parent_submission_id: sub.parent_submission_id ?? null,
     submitted_by: sub.submitted_by,
     attempt_number: sub.attempt_number,
     status: sub.status,
@@ -560,13 +745,13 @@ function serializeSubmission(sub) {
     created_at: sub.created_at,
     updated_at: sub.updated_at,
     game_version: {
-      id: sub.game_id,
+      id: sub.version_id ?? sub.game_id,
       game_id: sub.game_id,
       version_number: sub.version_number,
-      update_type: "initial_release",
+      update_type: sub.update_type ?? "initial_release",
       changelog: sub.changelog,
-      is_published_version: false,
-      published_at: null,
+      is_published_version: Boolean(sub.is_published_version),
+      published_at: sub.published_at ?? null,
       game: {
         id: sub.game_id,
         developer_profile_id: sub.developer_profile_id,
@@ -576,8 +761,8 @@ function serializeSubmission(sub) {
         publisher_name: sub.publisher_name,
         game_mode: sub.game_mode,
         primary_language: sub.primary_language,
-        release_status: "unreleased",
-        release_date: null,
+        release_status: sub.release_status ?? "unreleased",
+        release_date: sub.release_date ?? null,
         official_age_category: sub.official_age_category ?? null,
         developer_profile: (() => {
           const studio = state.developerProfiles.find((p) => p.id === sub.developer_profile_id);
@@ -1192,13 +1377,19 @@ const server = http.createServer(async (req, res) => {
       (p) => p.user_id === user.id && !p.deleted_at,
     );
     const statusFilter = reqUrl.searchParams.get("status");
-    const owned = profile
-      ? state.submissions.filter(
-          (s) =>
-            s.developer_profile_id === profile.id &&
-            (!statusFilter || s.status === statusFilter),
-        )
+    const ownedAll = profile
+      ? state.submissions.filter((s) => s.developer_profile_id === profile.id)
       : [];
+    const latestByGame = new Map();
+    for (const sub of ownedAll) {
+      const existing = latestByGame.get(sub.game_id);
+      if (!existing || sub.id > existing.id) {
+        latestByGame.set(sub.game_id, sub);
+      }
+    }
+    const owned = Array.from(latestByGame.values()).filter(
+      (s) => !statusFilter || s.status === statusFilter,
+    );
     const data = owned.map((sub) => ({
       id: sub.game_id,
       developer_profile_id: sub.developer_profile_id,
@@ -1208,13 +1399,14 @@ const server = http.createServer(async (req, res) => {
       publisher_name: sub.publisher_name,
       game_mode: sub.game_mode,
       primary_language: sub.primary_language,
-      release_status: "unreleased",
-      release_date: null,
+      release_status: sub.release_status ?? "unreleased",
+      release_date: sub.release_date ?? null,
+      official_age_category: sub.official_age_category ?? null,
       genres: state.genres.filter((g) => sub.genre_ids.includes(g.id)),
       platforms: state.platforms.filter((p) => sub.platform_ids.includes(p.id)),
       latest_submission: {
         id: sub.id,
-        game_version_id: sub.game_id,
+        game_version_id: sub.version_id ?? sub.game_id,
         version_number: sub.version_number,
         attempt_number: sub.attempt_number,
         status: sub.status,
@@ -1228,6 +1420,237 @@ const server = http.createServer(async (req, res) => {
       data,
       links: { first: null, last: null, prev: null, next: null },
       meta: { current_page: 1, last_page: 1, per_page: 15, total: data.length },
+    });
+  }
+
+  const devGameDetailMatch = pathname.match(/^\/api\/v1\/developer\/games\/(\d+)$/);
+  if (req.method === "GET" && devGameDetailMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    const gameId = Number(devGameDetailMatch[1]);
+    const gameSubs = state.submissions.filter((s) => s.game_id === gameId);
+    if (gameSubs.length === 0) return sendJson(res, 404, { message: "Game not found." });
+    const profile = state.developerProfiles.find((p) => p.user_id === user.id && !p.deleted_at);
+    if (!profile || gameSubs[0].developer_profile_id !== profile.id) {
+      return sendJson(res, 403, { message: "Forbidden.", code: "GAME_ACCESS_FORBIDDEN" });
+    }
+    const base = gameSubs[0];
+    const versionsMap = new Map();
+    for (const s of [...gameSubs].sort((a, b) => b.id - a.id)) {
+      const vid = s.version_id ?? s.game_id;
+      if (!versionsMap.has(vid)) {
+        versionsMap.set(vid, {
+          id: vid,
+          game_id: gameId,
+          version_number: s.version_number,
+          update_type: s.update_type ?? "initial_release",
+          changelog: s.changelog,
+          is_published_version: Boolean(s.is_published_version),
+          published_at: s.published_at ?? null,
+          created_at: s.created_at,
+          submissions: [],
+        });
+      }
+      versionsMap.get(vid).submissions.push({
+        id: s.id,
+        game_version_id: vid,
+        parent_submission_id: s.parent_submission_id ?? null,
+        attempt_number: s.attempt_number,
+        status: s.status,
+        assets_count: s.assets.length,
+        submitted_at: s.submitted_at,
+        created_at: s.created_at,
+        updated_at: s.updated_at,
+        ai_result: s.ai_result ?? null,
+        assigned_evaluator: s.evaluation?.evaluator ?? null,
+        rating_decisions: s.decisions ?? [],
+      });
+    }
+    return sendJson(res, 200, {
+      data: {
+        id: gameId,
+        developer_profile_id: base.developer_profile_id,
+        title: base.title,
+        slug: base.slug,
+        description: base.description,
+        publisher_name: base.publisher_name,
+        game_mode: base.game_mode,
+        primary_language: base.primary_language,
+        release_status: base.release_status ?? "unreleased",
+        release_date: base.release_date ?? null,
+        official_age_category: base.official_age_category ?? null,
+        genres: state.genres.filter((g) => base.genre_ids.includes(g.id)),
+        platforms: state.platforms.filter((p) => base.platform_ids.includes(p.id)),
+        versions: Array.from(versionsMap.values()),
+        created_at: base.created_at,
+        updated_at: base.updated_at,
+      },
+    });
+  }
+
+  const devVersionsMatch = pathname.match(/^\/api\/v1\/developer\/games\/(\d+)\/versions$/);
+  if (req.method === "POST" && devVersionsMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    const gameId = Number(devVersionsMatch[1]);
+    const gameSubs = state.submissions.filter((s) => s.game_id === gameId);
+    if (gameSubs.length === 0) return sendJson(res, 404, { message: "Game not found." });
+    const profile = state.developerProfiles.find((p) => p.user_id === user.id && !p.deleted_at);
+    if (!profile || gameSubs[0].developer_profile_id !== profile.id || profile.verification_status !== "verified") {
+      return sendJson(res, 403, { message: "Forbidden.", code: "DEVELOPER_NOT_VERIFIED" });
+    }
+    if (gameSubs.some((s) => !["approved", "rejected"].includes(s.status))) {
+      return sendJson(res, 409, { message: "Active submission in progress.", code: "ACTIVE_SUBMISSION_IN_PROGRESS" });
+    }
+    const body = await readBody(req);
+    const base = gameSubs[0];
+    const newSubId = state.nextSubmissionId++;
+    const newVersionId = newSubId;
+    const cloneSource = body.clone_latest_assets === false ? null : gameSubs[gameSubs.length - 1];
+    const clonedAssets = cloneSource
+      ? cloneSource.assets.map((a) => {
+          const aid = state.nextAssetId++;
+          return {
+            ...a,
+            id: aid,
+            submission_id: newSubId,
+            stream_url: `http://127.0.0.1:${PORT}/api/v1/assets/${aid}`,
+          };
+        })
+      : [];
+    const now = new Date().toISOString();
+    const newSub = {
+      ...base,
+      id: newSubId,
+      version_id: newVersionId,
+      parent_submission_id: null,
+      version_number: String(body.version_number),
+      update_type: String(body.update_type),
+      changelog: String(body.changelog),
+      is_published_version: false,
+      published_at: null,
+      attempt_number: 1,
+      status: "draft",
+      submitted_at: null,
+      created_at: now,
+      updated_at: now,
+      assets: clonedAssets,
+      content_declaration: cloneSource?.content_declaration
+        ? {
+            ...cloneSource.content_declaration,
+            id: newSubId + 700,
+            submission_id: newSubId,
+            declared_by: user.id,
+            confirmed_accurate: false,
+            declared_at: null,
+          }
+        : null,
+      ai_result: null,
+      evaluation: null,
+      decisions: [],
+    };
+    state.submissions.unshift(newSub);
+    return sendJson(res, 201, {
+      message: "New version draft created.",
+      data: serializeSubmission(newSub),
+    });
+  }
+
+  const devReleaseMatch = pathname.match(/^\/api\/v1\/developer\/games\/(\d+)\/release-status$/);
+  if (req.method === "PATCH" && devReleaseMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    const gameId = Number(devReleaseMatch[1]);
+    const gameSubs = state.submissions.filter((s) => s.game_id === gameId);
+    if (gameSubs.length === 0) return sendJson(res, 404, { message: "Game not found." });
+    const profile = state.developerProfiles.find((p) => p.user_id === user.id && !p.deleted_at);
+    if (!profile || gameSubs[0].developer_profile_id !== profile.id || profile.verification_status !== "verified") {
+      return sendJson(res, 403, { message: "Forbidden.", code: "DEVELOPER_NOT_VERIFIED" });
+    }
+    if (!gameSubs[0].official_age_category) {
+      return sendJson(res, 409, { message: "Game not classified.", code: "GAME_NOT_CLASSIFIED" });
+    }
+    const body = await readBody(req);
+    const nextStatus = String(body.release_status || "unreleased");
+    const nextDate = body.release_date !== undefined
+      ? body.release_date
+      : nextStatus === "released"
+        ? (gameSubs[0].release_date ?? "2026-12-14")
+        : gameSubs[0].release_date ?? null;
+    for (const s of gameSubs) {
+      s.release_status = nextStatus;
+      s.release_date = nextDate;
+    }
+    return sendJson(res, 200, {
+      message: "Release status updated.",
+      data: {
+        id: gameId,
+        developer_profile_id: gameSubs[0].developer_profile_id,
+        title: gameSubs[0].title,
+        slug: gameSubs[0].slug,
+        description: gameSubs[0].description,
+        publisher_name: gameSubs[0].publisher_name,
+        game_mode: gameSubs[0].game_mode,
+        primary_language: gameSubs[0].primary_language,
+        release_status: nextStatus,
+        release_date: nextDate,
+        official_age_category: gameSubs[0].official_age_category,
+      },
+    });
+  }
+
+  const devRevisionMatch = pathname.match(/^\/api\/v1\/developer\/submissions\/(\d+)\/revisions$/);
+  if (req.method === "POST" && devRevisionMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    const parentSub = state.submissions.find((s) => s.id === Number(devRevisionMatch[1]));
+    if (!parentSub) return sendJson(res, 404, { message: "Not found." });
+    const profile = state.developerProfiles.find((p) => p.user_id === user.id && !p.deleted_at);
+    if (!profile || parentSub.developer_profile_id !== profile.id || profile.verification_status !== "verified") {
+      return sendJson(res, 403, { message: "Forbidden.", code: "DEVELOPER_NOT_VERIFIED" });
+    }
+    if (parentSub.status !== "revision_required") {
+      return sendJson(res, 409, { message: "Invalid status.", code: "INVALID_STATUS_TRANSITION" });
+    }
+    const newSubId = state.nextSubmissionId++;
+    const clonedAssets = parentSub.assets.map((a) => {
+      const aid = state.nextAssetId++;
+      return {
+        ...a,
+        id: aid,
+        submission_id: newSubId,
+        stream_url: `http://127.0.0.1:${PORT}/api/v1/assets/${aid}`,
+      };
+    });
+    const now = new Date().toISOString();
+    const childSub = {
+      ...parentSub,
+      id: newSubId,
+      parent_submission_id: parentSub.id,
+      attempt_number: parentSub.attempt_number + 1,
+      status: "draft",
+      submitted_at: null,
+      created_at: now,
+      updated_at: now,
+      assets: clonedAssets,
+      content_declaration: parentSub.content_declaration
+        ? {
+            ...parentSub.content_declaration,
+            id: newSubId + 700,
+            submission_id: newSubId,
+            declared_by: user.id,
+            confirmed_accurate: false,
+            declared_at: null,
+          }
+        : null,
+      ai_result: null,
+      evaluation: null,
+      decisions: [],
+    };
+    state.submissions.unshift(childSub);
+    return sendJson(res, 201, {
+      message: "Revision draft created.",
+      data: serializeSubmission(childSub),
     });
   }
 
@@ -1455,7 +1878,7 @@ const server = http.createServer(async (req, res) => {
         code: "INVALID_STATUS_TRANSITION",
       });
     }
-    sub.status = "submitted";
+    sub.status = sub.update_type === "minor_patch" ? "waiting_for_review" : "submitted";
     sub.submitted_at = new Date().toISOString();
     return sendJson(res, 200, {
       message: "Submitted.",
