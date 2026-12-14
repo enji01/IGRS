@@ -1001,7 +1001,7 @@
                         }
                     },
                     "404": {
-                        "description": "Submission or scoped asset record not found.",
+                        "description": "Game, submission, or scoped asset record not found.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1143,7 +1143,7 @@
                         }
                     },
                     "404": {
-                        "description": "Submission or scoped asset record not found.",
+                        "description": "Game, submission, or scoped asset record not found.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1164,7 +1164,7 @@
                         }
                     },
                     "409": {
-                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1518,6 +1518,471 @@
                                     "required": [
                                         "message",
                                         "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated or revoked Sanctum Bearer token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden due to suspended account, unverified email, or insufficient role permissions.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/developer/games/{game}": {
+            "get": {
+                "operationId": "v1.developer.games.show",
+                "summary": "Retrieve full version history, submission attempts, and decision feedback for an owned game",
+                "tags": [
+                    "Developer Games & Versions",
+                    "DeveloperGame"
+                ],
+                "parameters": [
+                    {
+                        "name": "game",
+                        "in": "path",
+                        "required": true,
+                        "description": "The game ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/DeveloperGameDetailResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Game, submission, or scoped asset record not found.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated or revoked Sanctum Bearer token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden due to suspended account, unverified email, or insufficient role permissions.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/developer/games/{game}/versions": {
+            "post": {
+                "operationId": "v1.developer.games.versions.store",
+                "description": "Requires a verified developer studio profile and no open non-terminal submission on the game (RULE-07, RULE-08).",
+                "summary": "Create a subsequent game version (Minor Patch or Content Update) and its initial Draft submission",
+                "tags": [
+                    "Developer Games & Versions",
+                    "DeveloperGame"
+                ],
+                "parameters": [
+                    {
+                        "name": "game",
+                        "in": "path",
+                        "required": true,
+                        "description": "The game ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreGameVersionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "New game version (Minor Patch or Content Update) and Draft submission created.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/SubmissionResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Game, submission, or scoped asset record not found.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated or revoked Sanctum Bearer token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden due to suspended account, unverified email, or insufficient role permissions.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/developer/games/{game}/release-status": {
+            "patch": {
+                "operationId": "v1.developer.games.release-status.update",
+                "summary": "Toggle public release visibility (Unreleased vs Released) for an officially classified game (RULE-03)",
+                "tags": [
+                    "Developer Games & Versions",
+                    "DeveloperGame"
+                ],
+                "parameters": [
+                    {
+                        "name": "game",
+                        "in": "path",
+                        "required": true,
+                        "description": "The game ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateGameReleaseStatusRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/GameResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Game, submission, or scoped asset record not found.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
                                     ]
                                 }
                             }
@@ -2074,7 +2539,7 @@
                         }
                     },
                     "404": {
-                        "description": "Submission or scoped asset record not found.",
+                        "description": "Game, submission, or scoped asset record not found.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2098,7 +2563,7 @@
                         "$ref": "#/components/responses/ValidationException"
                     },
                     "409": {
-                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2235,7 +2700,7 @@
                         }
                     },
                     "404": {
-                        "description": "Submission or scoped asset record not found.",
+                        "description": "Game, submission, or scoped asset record not found.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2256,7 +2721,7 @@
                         }
                     },
                     "409": {
-                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2517,6 +2982,7 @@
                                                     {
                                                         "type": "object",
                                                         "required": [
+                                                            "official_age_category",
                                                             "genres",
                                                             "platforms"
                                                         ]
@@ -2896,7 +3362,7 @@
                         }
                     },
                     "404": {
-                        "description": "Submission or scoped asset record not found.",
+                        "description": "Game, submission, or scoped asset record not found.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3035,7 +3501,7 @@
                         }
                     },
                     "404": {
-                        "description": "Submission or scoped asset record not found.",
+                        "description": "Game, submission, or scoped asset record not found.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3059,7 +3525,7 @@
                         "$ref": "#/components/responses/ValidationException"
                     },
                     "409": {
-                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3185,7 +3651,7 @@
                         }
                     },
                     "404": {
-                        "description": "Submission or scoped asset record not found.",
+                        "description": "Game, submission, or scoped asset record not found.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3206,7 +3672,7 @@
                         }
                     },
                     "409": {
-                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3348,7 +3814,7 @@
                         }
                     },
                     "404": {
-                        "description": "Submission or scoped asset record not found.",
+                        "description": "Game, submission, or scoped asset record not found.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3372,7 +3838,7 @@
                         "$ref": "#/components/responses/ValidationException"
                     },
                     "409": {
-                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3445,7 +3911,7 @@
         "/v1/developer/submissions/{submission}/submit": {
             "post": {
                 "operationId": "v1.developer.submissions.submit",
-                "summary": "Transition a complete Draft submission to Submitted status for verified developer studios (RULE-07, RULE-09, RULE-10)",
+                "summary": "Transition a complete Draft submission to Submitted status for verified developer studios (RULE-07, RULE-08, RULE-09, RULE-10)",
                 "tags": [
                     "Developer Submissions",
                     "DeveloperSubmission"
@@ -3504,7 +3970,7 @@
                         }
                     },
                     "404": {
-                        "description": "Submission or scoped asset record not found.",
+                        "description": "Game, submission, or scoped asset record not found.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3525,7 +3991,7 @@
                         }
                     },
                     "409": {
-                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3562,6 +4028,160 @@
                                     "required": [
                                         "message",
                                         "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated or revoked Sanctum Bearer token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden due to suspended account, unverified email, or insufficient role permissions.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/developer/submissions/{submission}/revisions": {
+            "post": {
+                "operationId": "v1.developer.submissions.revisions.store",
+                "description": "Clones active private assets and content declaration into the new Draft while keeping parent attempt immutable.",
+                "summary": "Create an editable Draft revision attempt (attempt N+1) from a revision_required submission (RULE-09, RULE-11)",
+                "tags": [
+                    "Developer Submissions",
+                    "DeveloperSubmission"
+                ],
+                "parameters": [
+                    {
+                        "name": "submission",
+                        "in": "path",
+                        "required": true,
+                        "description": "The submission ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Editable Draft revision attempt created from revision_required parent.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/SubmissionResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Game, submission, or scoped asset record not found.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
                                     ]
                                 }
                             }
@@ -4229,7 +4849,7 @@
                         }
                     },
                     "404": {
-                        "description": "Submission or scoped asset record not found.",
+                        "description": "Game, submission, or scoped asset record not found.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4370,7 +4990,7 @@
                         }
                     },
                     "404": {
-                        "description": "Submission or scoped asset record not found.",
+                        "description": "Game, submission, or scoped asset record not found.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4391,7 +5011,7 @@
                         }
                     },
                     "409": {
-                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4539,7 +5159,7 @@
                         }
                     },
                     "404": {
-                        "description": "Submission or scoped asset record not found.",
+                        "description": "Game, submission, or scoped asset record not found.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4563,7 +5183,7 @@
                         "$ref": "#/components/responses/ValidationException"
                     },
                     "409": {
-                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4742,7 +5362,7 @@
                         }
                     },
                     "404": {
-                        "description": "Submission or scoped asset record not found.",
+                        "description": "Game, submission, or scoped asset record not found.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4766,7 +5386,7 @@
                         "$ref": "#/components/responses/ValidationException"
                     },
                     "409": {
-                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -5670,6 +6290,106 @@
                 ],
                 "title": "DeclarationDetailResource"
             },
+            "DeveloperGameDetailResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "developer_profile_id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "slug": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "publisher_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "game_mode": {
+                        "type": "string"
+                    },
+                    "primary_language": {
+                        "type": "string"
+                    },
+                    "release_status": {
+                        "type": "string",
+                        "enum": [
+                            "unreleased",
+                            "released"
+                        ]
+                    },
+                    "release_date": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "official_age_category": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ClassificationCategoryResource"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "genres": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/GenreResource"
+                        }
+                    },
+                    "platforms": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PlatformResource"
+                        }
+                    },
+                    "versions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DeveloperVersionSummaryResource"
+                        }
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "developer_profile_id",
+                    "title",
+                    "slug",
+                    "description",
+                    "publisher_name",
+                    "game_mode",
+                    "primary_language",
+                    "release_status",
+                    "release_date",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "DeveloperGameDetailResource"
+            },
             "DeveloperProfileResource": {
                 "type": "object",
                 "properties": {
@@ -5817,6 +6537,257 @@
                     "updated_at"
                 ],
                 "title": "DeveloperProfileResource"
+            },
+            "DeveloperVersionSubmissionResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "game_version_id": {
+                        "type": "integer"
+                    },
+                    "parent_submission_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "attempt_number": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "draft",
+                            "submitted",
+                            "validation",
+                            "ai_analysis",
+                            "waiting_for_review",
+                            "ai_unavailable",
+                            "under_evaluation",
+                            "revision_required",
+                            "approved",
+                            "rejected"
+                        ]
+                    },
+                    "assets_count": {
+                        "type": "integer"
+                    },
+                    "submitted_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "ai_result": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/AiResultResource"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "assigned_evaluator": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "full_name": {
+                                "type": "string"
+                            },
+                            "username": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "full_name",
+                            "username"
+                        ]
+                    },
+                    "rating_decisions": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "decision": {
+                                    "type": "string"
+                                },
+                                "decision_reason": {
+                                    "type": "string"
+                                },
+                                "ai_agreed": {
+                                    "type": [
+                                        "boolean",
+                                        "null"
+                                    ]
+                                },
+                                "decided_at": {
+                                    "type": "string"
+                                },
+                                "age_category": {
+                                    "type": [
+                                        "object",
+                                        "null"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "min_age": {
+                                            "type": "integer"
+                                        },
+                                        "description": {
+                                            "type": "string"
+                                        },
+                                        "sort_order": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "code",
+                                        "name",
+                                        "min_age",
+                                        "description",
+                                        "sort_order"
+                                    ]
+                                },
+                                "decider": {
+                                    "type": [
+                                        "object",
+                                        "null"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "full_name": {
+                                            "type": "string"
+                                        },
+                                        "username": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "full_name",
+                                        "username"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "decision",
+                                "decision_reason",
+                                "ai_agreed",
+                                "decided_at",
+                                "age_category",
+                                "decider"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "game_version_id",
+                    "parent_submission_id",
+                    "attempt_number",
+                    "status",
+                    "assets_count",
+                    "submitted_at",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "DeveloperVersionSubmissionResource"
+            },
+            "DeveloperVersionSummaryResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "game_id": {
+                        "type": "integer"
+                    },
+                    "version_number": {
+                        "type": "string"
+                    },
+                    "update_type": {
+                        "type": "string",
+                        "enum": [
+                            "initial_release",
+                            "minor_patch",
+                            "content_update"
+                        ]
+                    },
+                    "changelog": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "is_published_version": {
+                        "type": "boolean"
+                    },
+                    "published_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "submissions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DeveloperVersionSubmissionResource"
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "game_id",
+                    "version_number",
+                    "update_type",
+                    "changelog",
+                    "is_published_version",
+                    "published_at",
+                    "created_at"
+                ],
+                "title": "DeveloperVersionSummaryResource"
             },
             "EvaluationDetailResource": {
                 "type": "object",
@@ -6238,6 +7209,14 @@
                     "created_at"
                 ],
                 "title": "GameAssetResource"
+            },
+            "GameReleaseStatus": {
+                "type": "string",
+                "enum": [
+                    "unreleased",
+                    "released"
+                ],
+                "title": "GameReleaseStatus"
             },
             "GameResource": {
                 "type": "object",
@@ -6923,6 +7902,37 @@
                 ],
                 "title": "StoreDraftGameRequest"
             },
+            "StoreGameVersionRequest": {
+                "type": "object",
+                "properties": {
+                    "version_number": {
+                        "type": "string",
+                        "pattern": "^v?\\d+\\.\\d+(\\.\\d+)?$",
+                        "maxLength": 50
+                    },
+                    "update_type": {
+                        "type": "string",
+                        "enum": [
+                            "minor_patch",
+                            "content_update"
+                        ]
+                    },
+                    "changelog": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 3000
+                    },
+                    "clone_latest_assets": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "version_number",
+                    "update_type",
+                    "changelog"
+                ],
+                "title": "StoreGameVersionRequest"
+            },
             "SubmissionAiStatusResource": {
                 "type": "object",
                 "properties": {
@@ -7208,6 +8218,25 @@
                     }
                 },
                 "title": "UpdateDraftSubmissionRequest"
+            },
+            "UpdateGameReleaseStatusRequest": {
+                "type": "object",
+                "properties": {
+                    "release_status": {
+                        "$ref": "#/components/schemas/GameReleaseStatus"
+                    },
+                    "release_date": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "release_status"
+                ],
+                "title": "UpdateGameReleaseStatusRequest"
             },
             "UpdatePasswordRequest": {
                 "type": "object",

@@ -250,21 +250,31 @@ class AppServiceProvider extends ServiceProvider
                         );
                 }
 
-                if (in_array($routeName, ['api.v1.developer.games.store', 'api.v1.developer.submissions.assets.store'], true) && is_array($operation->responses)) {
+                if (in_array($routeName, [
+                    'api.v1.developer.games.store',
+                    'api.v1.developer.games.versions.store',
+                    'api.v1.developer.submissions.assets.store',
+                    'api.v1.developer.submissions.revisions.store',
+                ], true) && is_array($operation->responses)) {
+                    $description201 = match ($routeName) {
+                        'api.v1.developer.games.store' => 'Game metadata, initial v1.0.0 version, and Draft submission created.',
+                        'api.v1.developer.games.versions.store' => 'New game version (Minor Patch or Content Update) and Draft submission created.',
+                        'api.v1.developer.submissions.revisions.store' => 'Editable Draft revision attempt created from revision_required parent.',
+                        default => 'Private submission asset uploaded and persisted.',
+                    };
                     foreach ($operation->responses as $response) {
                         if ($response instanceof OpenApiResponse && (int) $response->code === 200) {
                             $response
                                 ->setCode(201)
-                                ->setDescription(
-                                    $routeName === 'api.v1.developer.games.store'
-                                        ? 'Game metadata, initial v1.0.0 version, and Draft submission created.'
-                                        : 'Private submission asset uploaded and persisted.',
-                                );
+                                ->setDescription($description201);
                         }
                     }
                 }
 
                 if (in_array($routeName, [
+                    'api.v1.developer.games.show',
+                    'api.v1.developer.games.versions.store',
+                    'api.v1.developer.games.release-status.update',
                     'api.v1.developer.submissions.show',
                     'api.v1.developer.submissions.update',
                     'api.v1.developer.submissions.destroy',
@@ -272,6 +282,7 @@ class AppServiceProvider extends ServiceProvider
                     'api.v1.developer.submissions.assets.destroy',
                     'api.v1.developer.submissions.declaration.upsert',
                     'api.v1.developer.submissions.submit',
+                    'api.v1.developer.submissions.revisions.store',
                     'api.v1.submissions.ai-result.show',
                     'api.v1.submissions.ai-result.retry',
                     'api.v1.evaluator.reviews.show',
@@ -281,18 +292,21 @@ class AppServiceProvider extends ServiceProvider
                 ], true)) {
                     $operation->addResponse(
                         OpenApiResponse::make(404)
-                            ->setDescription('Submission or scoped asset record not found.')
+                            ->setDescription('Game, submission, or scoped asset record not found.')
                             ->setContent('application/json', $errorSchema),
                     );
                 }
 
                 if (in_array($routeName, [
+                    'api.v1.developer.games.versions.store',
+                    'api.v1.developer.games.release-status.update',
                     'api.v1.developer.submissions.update',
                     'api.v1.developer.submissions.destroy',
                     'api.v1.developer.submissions.assets.store',
                     'api.v1.developer.submissions.assets.destroy',
                     'api.v1.developer.submissions.declaration.upsert',
                     'api.v1.developer.submissions.submit',
+                    'api.v1.developer.submissions.revisions.store',
                     'api.v1.submissions.ai-result.retry',
                     'api.v1.evaluator.reviews.start',
                     'api.v1.evaluator.reviews.assessment.upsert',
@@ -300,7 +314,7 @@ class AppServiceProvider extends ServiceProvider
                 ], true)) {
                     $operation->addResponse(
                         OpenApiResponse::make(409)
-                            ->setDescription('Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).')
+                            ->setDescription('Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).')
                             ->setContent('application/json', $errorSchema),
                     );
                 }

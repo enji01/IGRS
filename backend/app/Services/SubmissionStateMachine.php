@@ -24,6 +24,7 @@ class SubmissionStateMachine
         SubmissionStatus::Validation->value => [
             SubmissionStatus::AiAnalysis->value,
             SubmissionStatus::AiUnavailable->value,
+            SubmissionStatus::WaitingForReview->value,
             SubmissionStatus::RevisionRequired->value,
         ],
         SubmissionStatus::AiAnalysis->value => [
