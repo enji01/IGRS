@@ -1,7 +1,7 @@
 ---
 epic_name: "Sistem Notifikasi In-App Lintas Peran & Developer Submission Tracker (E2-S4)"
 created_at: "2026-12-14"
-status: "IN_PROGRESS"
+status: "COMPLETED"
 milestone: "Epik 2: Mesin AI Async, Meja Kerja Evaluator & Tata Kelola Dapur"
 ---
 
@@ -17,8 +17,10 @@ Untuk menutup siklus komunikasi lintas aktor (`Developer`, `Evaluator`, `Adminis
 
 ## 3. Master Checklist Pelaksanaan
 - [x] **Fase 1 (`E2-S4a`):** Backend `in_app_notifications` Schema, `InAppNotificationService` + Cross-Role Event Hooks, Notification REST API, Developer Submission Tracker & Studio Dashboard API + OpenAPI Contract (Target Modul: `backend/`, `docs/api/openapi.json`) — Status: Selesai (Issue #25)
-- [ ] **Fase 2 (`E2-S4b`):** Frontend Next.js In-App Notification Center, Developer Studio Hub (`/developer`), Submission Tracker & AI Result (`/developer/submissions/[id]`) + BFF Layer (Target Modul: `frontend/`) — Status: Backlog
+- [x] **Fase 2 (`E2-S4b`):** Frontend Next.js In-App Notification Center, Developer Studio Hub (`/developer`), Submission Tracker & AI Result (`/developer/submissions/[id]`) + BFF Layer (Target Modul: `frontend/`) — Status: Selesai (Issue #27)
 
 ## 4. Log Perjalanan, Utang Teknis, & Keputusan Penting
 - **2026-12-14 (`/feature-spec E2-S4a` — Issue #25 Diterbitkan):** Epik dipecah Contract-First menjadi `E2-S4a` (Issue #25) dan `E2-S4b`. Mengunci tabel integer-key `in_app_notifications`, isolasi `NotificationPolicy`, hook atomik pada 4 service domain + helper `notifyRoles` siap pakai untuk laporan komunitas `E3-S3`, serta endpoint `/developer/submissions/{id}/tracker` dan `/developer/dashboard`.
 - **2026-12-14 (`/review E2-S4a` — Issue #25 PASS):** Terimplementasi penuh pada branch `feature/issue-25-backend-notifications-tracker-api` (`89/89` PHPUnit tests / `926` assertions, `Pint` pass, Scramble export 0 warnings, `0` breaking changes OpenAPI). Temuan Adversarial Review (`updateDraft` evaluator spam, allowlist action `AuditTimelineItemResource`, query boolean `unread_only`, redaksi diagnostik AI multi-role) seluruhnya diperbaiki sebelum PR. Siap lanjut ke **Fase 2 (`E2-S4b`)**.
+- **2026-12-14 (`/feature-spec E2-S4b` — Issue #27 Diterbitkan):** Memulai Fase 2 Frontend Next.js (Notification Center, Developer Studio Hub `/developer`, dan Submission Tracker `/developer/submissions/[id]` + BFF Layer).
+- **2026-12-14 (`/review E2-S4b` — Issue #27 PASS & Epik COMPLETED):** Terimplementasi penuh pada branch `feature/issue-27-frontend-notifications-tracker` (`finish_lint` CLEAN, ESLint 0 warnings, `tsc --noEmit` 0 errors, Vitest `22/22` files / `81/81` tests pass, `next build` exit 0, Playwright `12/12` pass pada `1280x680` & `375x667`). Seluruh Epik `E2-S4` resmi tuntas.

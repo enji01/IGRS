@@ -29,11 +29,11 @@ function isBlockedRoute(pathname: string): boolean {
 }
 
 /**
- * Restricts post-auth redirect targets to safe, internal single-slash routes.
+ * Validates and normalizes internal single-slash route paths, returning null when unsafe or empty.
  */
-export function sanitizeRedirectPath(candidate: string | null | undefined): string {
+export function parseSafeInternalPath(candidate: string | null | undefined): string | null {
   if (typeof candidate !== "string") {
-    return DEFAULT_REDIRECT;
+    return null;
   }
 
   const trimmed = candidate.trim();
@@ -44,14 +44,14 @@ export function sanitizeRedirectPath(candidate: string | null | undefined): stri
     hasControlOrWhitespace(trimmed) ||
     hasBlockedEncodingOrSlash(trimmed)
   ) {
-    return DEFAULT_REDIRECT;
+    return null;
   }
 
   let decodedOnce = trimmed;
   try {
     decodedOnce = decodeURIComponent(trimmed);
   } catch {
-    return DEFAULT_REDIRECT;
+    return null;
   }
 
   if (
@@ -59,25 +59,32 @@ export function sanitizeRedirectPath(candidate: string | null | undefined): stri
     hasControlOrWhitespace(decodedOnce) ||
     decodedOnce.includes("\\")
   ) {
-    return DEFAULT_REDIRECT;
+    return null;
   }
 
   try {
     const parsed = new URL(trimmed, "https://igrs.local");
     if (parsed.origin !== "https://igrs.local") {
-      return DEFAULT_REDIRECT;
+      return null;
     }
 
     if (!parsed.pathname.startsWith("/") || parsed.pathname.startsWith("//")) {
-      return DEFAULT_REDIRECT;
+      return null;
     }
 
     if (isBlockedRoute(parsed.pathname)) {
-      return DEFAULT_REDIRECT;
+      return null;
     }
 
     return `${parsed.pathname}${parsed.search}${parsed.hash}`;
   } catch {
-    return DEFAULT_REDIRECT;
+    return null;
   }
+}
+
+/**
+ * Restricts post-auth redirect targets to safe, internal single-slash routes.
+ */
+export function sanitizeRedirectPath(candidate: string | null | undefined): string {
+  return parseSafeInternalPath(candidate) ?? DEFAULT_REDIRECT;
 }

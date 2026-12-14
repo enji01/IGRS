@@ -12,6 +12,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { VerificationStatusBadge } from "@/components/developer/VerificationStatusBadge";
 import { LogoutButton } from "@/components/layout/LogoutButton";
+import { NotificationFeedPanel } from "@/components/notifications/NotificationFeedPanel";
 import { AvatarBadge } from "@/components/ui/AvatarBadge";
 import { FormAlert } from "@/components/ui/FormAlert";
 import { RoleBadge } from "@/components/ui/RoleBadge";
@@ -173,6 +174,13 @@ async function DashboardGate() {
               </div>
               <div className="flex flex-wrap items-center gap-4">
                 <Link
+                  href="/developer"
+                  className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-sm text-sm font-semibold text-brand-primary hover:text-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+                >
+                  <span>Studio Hub</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <Link
                   href="/developer/register"
                   className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-sm text-sm font-semibold text-brand-primary hover:text-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                 >
@@ -262,6 +270,8 @@ async function DashboardGate() {
           </Link>
         </section>
       ) : null}
+
+      <NotificationFeedPanel />
 
       <section className="rounded-xl border border-dashed border-border-default bg-surface p-6">
         <div className="flex items-start gap-3">

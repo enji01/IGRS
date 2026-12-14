@@ -617,6 +617,30 @@ function createInitialState() {
     ],
     nextSubmissionId: 600,
     nextAssetId: 1000,
+    notifications: [
+      {
+        id: 9001,
+        user_id: 52,
+        event_type: "decision_revision_required",
+        title: "Pengajuan Memerlukan Revisi — Legenda Khatulistiwa Revisi",
+        body: "Evaluator meminta perbaikan screenshot HUD pertarungan sebelum klasifikasi terbit.",
+        action_url: "/developer/submissions/505",
+        metadata: { submission_id: 505 },
+        read_at: null,
+        created_at: createdAt,
+      },
+      {
+        id: 9002,
+        user_id: 52,
+        event_type: "ai_analysis_completed",
+        title: "Pra-Analisis AI Selesai — Pendekar Majapahit E2E",
+        body: "Rekomendasi awal AI telah tersedia di Submission Tracker.",
+        action_url: "/developer/submissions/504",
+        metadata: { submission_id: 504 },
+        read_at: null,
+        created_at: createdAt,
+      },
+    ],
     tokens: new Map(),
     nextId: 2,
     nextProfileId: 2,
@@ -2137,6 +2161,151 @@ const server = http.createServer(async (req, res) => {
     if (!sub) return sendJson(res, 404, { message: "Not found." });
     sub.status = "ai_analysis";
     return sendJson(res, 200, { data: serializeSubmission(sub) });
+  }
+
+  if (req.method === "GET" && pathname === "/api/v1/notifications") {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    const unreadOnly = reqUrl.searchParams.get("unread_only") === "true" || reqUrl.searchParams.get("unread_only") === "1";
+    const userItems = state.notifications.filter((n) => n.user_id === user.id);
+    const unreadCount = userItems.filter((n) => !n.read_at).length;
+    const filtered = unreadOnly ? userItems.filter((n) => !n.read_at) : userItems;
+    return sendJson(res, 200, {
+      data: filtered.map((n) => ({ ...n, is_read: Boolean(n.read_at) })),
+      meta: {
+        current_page: 1,
+        last_page: 1,
+        per_page: 15,
+        total: filtered.length,
+        unread_count: unreadCount,
+      },
+    });
+  }
+
+  if (req.method === "POST" && pathname === "/api/v1/notifications/read-all") {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    let updatedCount = 0;
+    const nowIso = new Date().toISOString();
+    for (const n of state.notifications) {
+      if (n.user_id === user.id && !n.read_at) {
+        n.read_at = nowIso;
+        updatedCount++;
+      }
+    }
+    return sendJson(res, 200, {
+      message: "All notifications marked as read.",
+      data: { updated_count: updatedCount, unread_count: 0 },
+    });
+  }
+
+  const notifReadMatch = pathname.match(/^\/api\/v1\/notifications\/(\d+)\/read$/);
+  if (req.method === "PATCH" && notifReadMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    const notif = state.notifications.find((n) => n.id === Number(notifReadMatch[1]));
+    if (!notif) return sendJson(res, 404, { message: "Not found." });
+    if (notif.user_id !== user.id) {
+      return sendJson(res, 403, { message: "Forbidden.", code: "NOTIFICATION_ACCESS_FORBIDDEN" });
+    }
+    notif.read_at = notif.read_at ?? new Date().toISOString();
+    return sendJson(res, 200, {
+      message: "Notification marked as read.",
+      data: { ...notif, is_read: true },
+    });
+  }
+
+  if (req.method === "GET" && pathname === "/api/v1/developer/dashboard") {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    const profile = state.developerProfiles.find((p) => p.user_id === user.id && !p.deleted_at) || null;
+    const unreadCount = state.notifications.filter((n) => n.user_id === user.id && !n.read_at).length;
+    if (!profile) {
+      return sendJson(res, 200, {
+        message: "Developer dashboard retrieved successfully.",
+        data: {
+          studio_profile: null,
+          profile_archived: false,
+          counts: { total_games: 0, draft_count: 0, in_review_count: 0, revision_required_count: 0, approved_count: 0, rejected_count: 0, released_count: 0 },
+          recent_submissions: [],
+          unread_notifications_count: unreadCount,
+        },
+      });
+    }
+    const ownedSubs = state.submissions.filter((s) => s.developer_profile_id === profile.id);
+    const recentSubmissions = ownedSubs.slice(0, 5).map((s) => ({
+      id: s.game_id,
+      developer_profile_id: s.developer_profile_id,
+      title: s.title,
+      slug: s.slug,
+      description: s.description,
+      publisher_name: s.publisher_name,
+      game_mode: s.game_mode,
+      primary_language: s.primary_language,
+      release_status: s.release_status ?? "unreleased",
+      release_date: s.release_date ?? null,
+      official_age_category: s.official_age_category ?? null,
+      latest_submission: {
+        id: s.id,
+        game_version_id: s.game_version_id,
+        version_number: s.version_number,
+        attempt_number: s.attempt_number,
+        status: s.status,
+        assets_count: s.assets.length,
+        submitted_at: s.submitted_at,
+        created_at: s.created_at,
+        updated_at: s.updated_at,
+      },
+    }));
+    const counts = {
+      total_games: ownedSubs.length,
+      draft_count: ownedSubs.filter((s) => s.status === "draft").length,
+      in_review_count: ownedSubs.filter((s) => ["submitted", "validation", "ai_analysis", "waiting_for_review", "ai_unavailable", "under_evaluation"].includes(s.status)).length,
+      revision_required_count: ownedSubs.filter((s) => s.status === "revision_required").length,
+      approved_count: ownedSubs.filter((s) => s.status === "approved").length,
+      rejected_count: ownedSubs.filter((s) => s.status === "rejected").length,
+      released_count: ownedSubs.filter((s) => (s.release_status ?? "unreleased") === "released").length,
+    };
+    return sendJson(res, 200, {
+      message: "Developer dashboard retrieved successfully.",
+      data: {
+        studio_profile: serializeDeveloperProfile(profile, false),
+        profile_archived: false,
+        counts,
+        recent_submissions: recentSubmissions,
+        unread_notifications_count: unreadCount,
+      },
+    });
+  }
+
+  const trackerMatch = pathname.match(/^\/api\/v1\/developer\/submissions\/(\d+)\/tracker$/);
+  if (req.method === "GET" && trackerMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    const sub = state.submissions.find((s) => s.id === Number(trackerMatch[1]));
+    if (!sub) return sendJson(res, 404, { message: "Not found." });
+    const profile = state.developerProfiles.find((p) => p.id === sub.developer_profile_id && !p.deleted_at);
+    if (!profile || profile.user_id !== user.id) {
+      return sendJson(res, 403, { message: "Forbidden.", code: "SUBMISSION_ACCESS_FORBIDDEN" });
+    }
+    return sendJson(res, 200, {
+      message: "Submission tracker retrieved successfully.",
+      data: {
+        submission: serializeSubmission(sub),
+        ai_result: sub.ai_result ?? null,
+        latest_ai_job: null,
+        decision_history: sub.decisions ?? [],
+        audit_timeline: [
+          {
+            id: 1,
+            action: "developer.submission_submitted",
+            label: "Pengajuan dikirim untuk verifikasi IGRS",
+            actor_type: "human",
+            created_at: sub.submitted_at ?? sub.created_at,
+          },
+        ],
+      },
+    });
   }
 
   return sendJson(res, 404, { message: "Not Found." });
