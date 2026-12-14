@@ -58,11 +58,15 @@ export function DeveloperGameCard({
         {sub ? (
           <>
             <Link
-              href={`/developer/submissions/${sub.id}/edit`}
+              href={
+                isDraft
+                  ? `/developer/submissions/${sub.id}/edit`
+                  : `/developer/submissions/${sub.id}`
+              }
               className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-lg border border-border-default bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
             >
               <Edit3 className="h-4 w-4" aria-hidden="true" />
-              <span>{isDraft ? "Lanjutkan Draft" : "Lihat Pengajuan"}</span>
+              <span>{isDraft ? "Lanjutkan Draft" : "Lacak Pengajuan"}</span>
             </Link>
             {isDraft ? (
               <button

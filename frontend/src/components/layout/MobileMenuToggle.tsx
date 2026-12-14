@@ -36,15 +36,36 @@ export function MobileMenuToggle({
       }
     }
 
+    function handleHeaderPanelOpen(event: Event) {
+      const custom = event as CustomEvent<string>;
+      if (custom.detail !== "mobile-menu") {
+        setOpenedPath(null);
+      }
+    }
+
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("igrs:header-panel-open", handleHeaderPanelOpen);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("igrs:header-panel-open", handleHeaderPanelOpen);
+    };
   }, [isOpen]);
 
   return (
     <div className="lg:hidden">
       <button
         type="button"
-        onClick={() => setOpenedPath(isOpen ? null : pathname)}
+        onClick={() => {
+          const next = isOpen ? null : pathname;
+          if (next) {
+            window.dispatchEvent(
+              new CustomEvent("igrs:header-panel-open", {
+                detail: "mobile-menu",
+              }),
+            );
+          }
+          setOpenedPath(next);
+        }}
         aria-expanded={isOpen}
         aria-label={isOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
         className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-border-default bg-surface text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
@@ -78,11 +99,11 @@ export function MobileMenuToggle({
                   Dashboard Akun
                 </Link>
                 <Link
-                  href="/developer/register"
+                  href={hasStudioProfile ? "/developer" : "/developer/register"}
                   onClick={() => setOpenedPath(null)}
                   className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                 >
-                  Studio Developer
+                  {hasStudioProfile ? "Studio Hub" : "Studio Developer"}
                 </Link>
                 {hasStudioProfile ? (
                   <Link

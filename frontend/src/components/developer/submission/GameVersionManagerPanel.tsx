@@ -387,11 +387,19 @@ export function GameVersionManagerPanel({
               message="Masih terdapat pengajuan versi yang sedang aktif (Draft, Evaluasi, atau Perlu Revisi). Selesaikan atau hapus draft tersebut sebelum membuat versi baru."
             />
             <Link
-              href={`/developer/submissions/${activeOpenSub.id}/edit`}
+              href={
+                activeOpenSub.status === "draft"
+                  ? `/developer/submissions/${activeOpenSub.id}/edit`
+                  : `/developer/submissions/${activeOpenSub.id}`
+              }
               className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-lg border border-border-default bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-subtle"
             >
               <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Buka Pengajuan Aktif</span>
+              <span>
+                {activeOpenSub.status === "draft"
+                  ? "Buka Draft Aktif"
+                  : "Lacak Pengajuan Aktif"}
+              </span>
             </Link>
           </div>
         ) : (
@@ -623,7 +631,11 @@ export function GameVersionManagerPanel({
 
                           <div className="flex flex-wrap items-center gap-2">
                             <Link
-                              href={`/developer/submissions/${sub.id}/edit`}
+                              href={
+                                sub.status === "draft"
+                                  ? `/developer/submissions/${sub.id}/edit`
+                                  : `/developer/submissions/${sub.id}`
+                              }
                               className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-lg border border-border-default bg-surface px-3 text-xs font-semibold text-ink hover:bg-subtle"
                             >
                               {sub.status === "draft" ? (
@@ -634,7 +646,7 @@ export function GameVersionManagerPanel({
                               <span>
                                 {sub.status === "draft"
                                   ? "Lanjutkan Draft"
-                                  : "Lihat Pengajuan"}
+                                  : "Lacak Pengajuan"}
                               </span>
                             </Link>
 

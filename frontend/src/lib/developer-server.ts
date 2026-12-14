@@ -7,6 +7,10 @@ import type {
   AdminDeveloperQueueResponse,
   DeveloperProfile,
 } from "@/lib/validators/developer";
+import type {
+  DeveloperDashboardData,
+  SubmissionTrackerData,
+} from "@/lib/validators/notification";
 import {
   rewriteSubmissionAssetUrls,
   type DeveloperGameDetail,
@@ -630,5 +634,172 @@ export async function fetchDeveloperGameDetailPageState(
     status: "error",
     message:
       upstream.data?.message ?? "Gagal memuat detail versi game dari server.",
+  };
+}
+
+export type DeveloperHubPageResult =
+  | { status: "unauthenticated" }
+  | { status: "invalid"; reason: SessionInvalidReason }
+  | { status: "error"; message: string }
+  | { status: "ready"; dashboard: DeveloperDashboardData };
+
+export type SubmissionTrackerPageResult =
+  | { status: "unauthenticated" }
+  | { status: "invalid"; reason: SessionInvalidReason }
+  | { status: "forbidden"; message: string }
+  | { status: "not_found" }
+  | { status: "error"; message: string }
+  | {
+      status: "ready";
+      tracker: SubmissionTrackerData;
+      isVerifiedDeveloper: boolean;
+    };
+
+/**
+ * Fetches Developer Studio Hub summary, KPI counts, and recent submissions inside a Suspense boundary.
+ */
+export async function fetchDeveloperDashboardPageState(): Promise<DeveloperHubPageResult> {
+  const session = await getCurrentUserSession();
+
+  if (session.status === "unauthenticated") {
+    return { status: "unauthenticated" };
+  }
+  if (session.status === "invalid") {
+    return { status: "invalid", reason: session.reason };
+  }
+  if (session.status === "error") {
+    return {
+      status: "error",
+      message: "Gagal memuat sesi pengguna. Silakan coba muat ulang halaman.",
+    };
+  }
+
+  const cookieStore = await cookies();
+  const token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
+  if (!token) {
+    return { status: "unauthenticated" };
+  }
+
+  const upstream = await callLaravelApi<{
+    message?: string;
+    code?: string;
+    data?: DeveloperDashboardData;
+  }>("/api/v1/developer/dashboard", {
+    method: "GET",
+    token,
+  });
+
+  if (upstream.ok && upstream.data?.data) {
+    return {
+      status: "ready",
+      dashboard: upstream.data.data,
+    };
+  }
+
+  if (upstream.status === 401) {
+    return { status: "invalid", reason: "expired" };
+  }
+
+  if (upstream.status === 403 && isSessionInvalidationCode(upstream.data?.code)) {
+    return {
+      status: "invalid",
+      reason: mapInvalidAccountReason(upstream.data?.code),
+    };
+  }
+
+  return {
+    status: "error",
+    message:
+      upstream.data?.message ??
+      "Gagal memuat ringkasan Developer Studio Hub dari server.",
+  };
+}
+
+/**
+ * Fetches full Developer Submission Tracker payload with private asset URLs rewritten to /api/assets/[id].
+ */
+export async function fetchDeveloperSubmissionTrackerState(
+  submissionId: string,
+): Promise<SubmissionTrackerPageResult> {
+  if (!/^\d+$/.test(submissionId)) {
+    return { status: "not_found" };
+  }
+
+  const session = await getCurrentUserSession();
+
+  if (session.status === "unauthenticated") {
+    return { status: "unauthenticated" };
+  }
+  if (session.status === "invalid") {
+    return { status: "invalid", reason: session.reason };
+  }
+  if (session.status === "error") {
+    return {
+      status: "error",
+      message: "Gagal memuat sesi pengguna. Silakan coba muat ulang halaman.",
+    };
+  }
+
+  const cookieStore = await cookies();
+  const token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
+  if (!token) {
+    return { status: "unauthenticated" };
+  }
+
+  const upstream = await callLaravelApi<{
+    message?: string;
+    code?: string;
+    data?: SubmissionTrackerData;
+  }>(`/api/v1/developer/submissions/${submissionId}/tracker`, {
+    method: "GET",
+    token,
+  });
+
+  if (upstream.ok && upstream.data?.data) {
+    const hasDeveloperRole = (session.user.roles ?? []).some(
+      (role) => role.slug.toLowerCase() === "developer",
+    );
+    const isVerifiedDeveloper =
+      hasDeveloperRole &&
+      session.user.developer_profile?.verification_status === "verified";
+
+    return {
+      status: "ready",
+      tracker: {
+        ...upstream.data.data,
+        submission: rewriteSubmissionAssetUrls(upstream.data.data.submission),
+      },
+      isVerifiedDeveloper,
+    };
+  }
+
+  if (upstream.status === 401) {
+    return { status: "invalid", reason: "expired" };
+  }
+
+  if (upstream.status === 403) {
+    if (isSessionInvalidationCode(upstream.data?.code)) {
+      return {
+        status: "invalid",
+        reason: mapInvalidAccountReason(upstream.data?.code),
+      };
+    }
+    return {
+      status: "forbidden",
+      message:
+        upstream.data?.message ??
+        "Anda tidak memiliki izin untuk melacak pengajuan ini.",
+    };
+  }
+
+  if (upstream.status === 404) {
+    return { status: "not_found" };
+  }
+
+  return {
+    status: "error",
+    message:
+      upstream.data?.message ??
+      "Gagal memuat pelacak pengajuan dari server.",
   };
 }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LogoutButton } from "@/components/layout/LogoutButton";
 import { MobileMenuToggle } from "@/components/layout/MobileMenuToggle";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { AvatarBadge } from "@/components/ui/AvatarBadge";
 import { getCurrentUserSession } from "@/lib/session";
 
@@ -18,24 +19,24 @@ export async function SiteHeaderSession() {
     const hasStudioProfile = Boolean(user.developer_profile);
 
     return (
-      <>
-        <div className="hidden items-center gap-2 lg:flex">
+      <div className="flex items-center gap-2">
+        <div className="hidden items-center gap-1.5 lg:flex">
           <Link
             href="/dashboard"
-            className="inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+            className="inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             Dashboard
           </Link>
           <Link
-            href="/developer/register"
-            className="inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+            href={hasStudioProfile ? "/developer" : "/developer/register"}
+            className="inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
-            Studio Developer
+            {hasStudioProfile ? "Studio Hub" : "Studio Developer"}
           </Link>
           {hasStudioProfile ? (
             <Link
               href="/developer/games"
-              className="inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+              className="inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
             >
               Pengajuan Game
             </Link>
@@ -43,7 +44,7 @@ export async function SiteHeaderSession() {
           {isEvaluator ? (
             <Link
               href="/evaluator/queue"
-              className="inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+              className="inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
             >
               Antrean Evaluasi
             </Link>
@@ -51,11 +52,14 @@ export async function SiteHeaderSession() {
           {isAdmin ? (
             <Link
               href="/admin/developers"
-              className="inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+              className="inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
             >
               Verifikasi Studio
             </Link>
           ) : null}
+        </div>
+        <NotificationBell />
+        <div className="hidden items-center gap-2 lg:flex">
           <Link
             href="/profile"
             className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2.5 text-sm font-medium text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
@@ -65,7 +69,7 @@ export async function SiteHeaderSession() {
               profilePicture={user.profile_picture}
               size="sm"
             />
-            <span className="max-w-36 truncate">{user.full_name}</span>
+            <span className="max-w-32 truncate">{user.full_name}</span>
           </Link>
           <LogoutButton />
         </div>
@@ -76,7 +80,7 @@ export async function SiteHeaderSession() {
           isEvaluator={isEvaluator}
           hasStudioProfile={hasStudioProfile}
         />
-      </>
+      </div>
     );
   }
 

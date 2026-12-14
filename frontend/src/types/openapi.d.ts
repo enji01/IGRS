@@ -239,6 +239,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/developer/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve developer studio dashboard status summary, aggregated submission counts, and unread notification count */
+        get: operations["v1.developer.dashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/developer/games/{game}": {
         parameters: {
             query?: never;
@@ -469,6 +486,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/developer/submissions/{submission}/tracker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve consolidated submission tracker timeline, separated AI pre-rating, decision history, and sanitized audit events */
+        get: operations["v1.developer.submissions.tracker"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/verify-email/{id}/{hash}": {
         parameters: {
             query?: never;
@@ -592,6 +626,57 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the authenticated user's in-app notifications ordered newest-first with unread metadata */
+        get: operations["v1.notifications.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark all unread in-app notifications belonging to the authenticated user as read */
+        post: operations["v1.notifications.read-all"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/notifications/{notification}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Mark a single owned in-app notification as read (idempotent) */
+        patch: operations["v1.notifications.read"];
         trace?: never;
     };
     "/v1/auth/forgot-password": {
@@ -734,6 +819,20 @@ export interface components {
          * @enum {string}
          */
         AssetType: "cover" | "screenshot" | "gameplay_video" | "story_video" | "trailer" | "document" | "audio";
+        /**
+         * AuditActorType
+         * @enum {string}
+         */
+        AuditActorType: "human" | "system";
+        /** AuditTimelineItemResource */
+        AuditTimelineItemResource: {
+            id: number;
+            action: string;
+            /** @enum {string} */
+            label: "Draf pengajuan perdana dibuat" | "Draf versi baru dibuat" | "Draf revisi dibuat" | "Metadata pengajuan diperbarui" | "Draf pengajuan dihapus" | "Pengajuan dikirim untuk verifikasi IGRS" | "Aset media privat diunggah" | "Aset media privat dihapus" | "Deklarasi konten pengembang disimpan" | "Minor Patch diteruskan ke verifikasi ringan" | "Pra-analisis AI dimulai" | "Pra-analisis AI selesai diproses" | "Pra-analisis AI tidak tersedia (diteruskan ke antrean manual)" | "Pra-analisis AI dijadwalkan ulang" | "Evaluasi manual dimulai oleh Evaluator" | "Penilaian indikator Evaluator disimpan" | "Keputusan klasifikasi Evaluator diterbitkan" | "Aktivitas pengajuan tercatat";
+            actor_type: components["schemas"]["AuditActorType"] | ("human" | "system");
+            created_at: string;
+        };
         /** ClassificationCategoryResource */
         ClassificationCategoryResource: {
             id: number;
@@ -1028,6 +1127,18 @@ export interface components {
             id: number;
             slug: string;
             name: string;
+        };
+        /** InAppNotificationResource */
+        InAppNotificationResource: {
+            id: number;
+            event_type: string;
+            title: string;
+            body: string;
+            action_url: string | null;
+            metadata: unknown[];
+            is_read: boolean;
+            read_at: string | null;
+            created_at: string | null;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -2037,6 +2148,79 @@ export interface operations {
                     "application/json": {
                         message: string;
                         code?: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.developer.dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Developer dashboard retrieved successfully.";
+                        data: {
+                            studio_profile: components["schemas"]["DeveloperProfileResource"] | null;
+                            profile_archived: boolean;
+                            counts: {
+                                total_games: number;
+                                draft_count: number;
+                                in_review_count: number;
+                                revision_required_count: number;
+                                approved_count: number;
+                                rejected_count: number;
+                                released_count: number;
+                            };
+                            recent_submissions: (components["schemas"]["GameResource"] & Record<string, never>)[];
+                            unread_notifications_count: number;
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
                     };
                 };
             };
@@ -3452,6 +3636,86 @@ export interface operations {
             };
         };
     };
+    "v1.developer.submissions.tracker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The submission ID */
+                submission: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Submission tracker retrieved successfully.";
+                        data: {
+                            submission: components["schemas"]["SubmissionResource"] & Record<string, never>;
+                            ai_result: components["schemas"]["AiResultResource"] | null;
+                            latest_ai_job: components["schemas"]["AiJobLogSummaryResource"] | null;
+                            decision_history: (components["schemas"]["RatingDecisionResource"] & Record<string, never>)[];
+                            audit_timeline: components["schemas"]["AuditTimelineItemResource"][];
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Game, submission, or scoped asset record not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.auth.verify-email": {
         parameters: {
             query: {
@@ -3979,6 +4243,239 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.notifications.index": {
+        parameters: {
+            query?: {
+                unread_only?: boolean | null;
+                per_page?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `InAppNotificationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InAppNotificationResource"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                            unread_count: number;
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Invalid notification filter or pagination query parameters. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        errors: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.notifications.read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: {
+                            updated_count: number;
+                            unread_count: number;
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.notifications.read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The notification ID */
+                notification: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["InAppNotificationResource"];
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Game, submission, or scoped asset record not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
             /** @description Too many requests */
             429: {
                 headers: {
