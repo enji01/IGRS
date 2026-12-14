@@ -10,6 +10,7 @@ interface MobileMenuToggleProps {
   isAuthenticated: boolean;
   userName?: string;
   isAdmin?: boolean;
+  isEvaluator?: boolean;
   hasStudioProfile?: boolean;
 }
 
@@ -17,6 +18,7 @@ export function MobileMenuToggle({
   isAuthenticated,
   userName,
   isAdmin = false,
+  isEvaluator = false,
   hasStudioProfile = false,
 }: MobileMenuToggleProps) {
   const pathname = usePathname();
@@ -89,6 +91,15 @@ export function MobileMenuToggle({
                     className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                   >
                     Pengajuan Game
+                  </Link>
+                ) : null}
+                {isEvaluator ? (
+                  <Link
+                    href="/evaluator/queue"
+                    onClick={() => setOpenedPath(null)}
+                    className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+                  >
+                    Antrean Evaluasi
                   </Link>
                 ) : null}
                 {isAdmin ? (

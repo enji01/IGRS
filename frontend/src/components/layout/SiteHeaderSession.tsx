@@ -12,35 +12,46 @@ export async function SiteHeaderSession() {
     const isAdmin = (user.roles ?? []).some(
       (role) => role.slug.toLowerCase() === "admin",
     );
+    const isEvaluator = (user.roles ?? []).some(
+      (role) => role.slug.toLowerCase() === "evaluator",
+    );
     const hasStudioProfile = Boolean(user.developer_profile);
 
     return (
       <>
-        <div className="hidden items-center gap-2.5 lg:flex">
+        <div className="hidden items-center gap-2 lg:flex">
           <Link
             href="/dashboard"
-            className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+            className="inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             Dashboard
           </Link>
           <Link
             href="/developer/register"
-            className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+            className="inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             Studio Developer
           </Link>
           {hasStudioProfile ? (
             <Link
               href="/developer/games"
-              className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+              className="inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
             >
               Pengajuan Game
+            </Link>
+          ) : null}
+          {isEvaluator ? (
+            <Link
+              href="/evaluator/queue"
+              className="inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+            >
+              Antrean Evaluasi
             </Link>
           ) : null}
           {isAdmin ? (
             <Link
               href="/admin/developers"
-              className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+              className="inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
             >
               Verifikasi Studio
             </Link>
@@ -62,6 +73,7 @@ export async function SiteHeaderSession() {
           isAuthenticated={true}
           userName={user.full_name}
           isAdmin={isAdmin}
+          isEvaluator={isEvaluator}
           hasStudioProfile={hasStudioProfile}
         />
       </>
