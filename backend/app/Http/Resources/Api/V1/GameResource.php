@@ -29,6 +29,18 @@ class GameResource extends JsonResource
             'primary_language' => $this->primary_language,
             'release_status' => $this->release_status->value,
             'release_date' => $this->release_date?->toDateString(),
+            'official_age_category' => $this->whenLoaded(
+                'officialAgeCategory',
+                fn (): ?ClassificationCategoryResource => $this->officialAgeCategory !== null
+                    ? new ClassificationCategoryResource($this->officialAgeCategory)
+                    : null,
+            ),
+            'developer_profile' => $this->whenLoaded(
+                'developerProfile',
+                fn (): ?EvaluatorStudioSummaryResource => $this->developerProfile !== null
+                    ? new EvaluatorStudioSummaryResource($this->developerProfile)
+                    : null,
+            ),
             'genres' => GenreResource::collection($this->whenLoaded('genres')),
             'platforms' => PlatformResource::collection($this->whenLoaded('platforms')),
             'latest_submission' => $this->when($this->relationLoaded('versions'), function (): ?array {

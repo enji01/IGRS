@@ -274,6 +274,10 @@ class AppServiceProvider extends ServiceProvider
                     'api.v1.developer.submissions.submit',
                     'api.v1.submissions.ai-result.show',
                     'api.v1.submissions.ai-result.retry',
+                    'api.v1.evaluator.reviews.show',
+                    'api.v1.evaluator.reviews.start',
+                    'api.v1.evaluator.reviews.assessment.upsert',
+                    'api.v1.evaluator.reviews.decision.store',
                 ], true)) {
                     $operation->addResponse(
                         OpenApiResponse::make(404)
@@ -290,10 +294,13 @@ class AppServiceProvider extends ServiceProvider
                     'api.v1.developer.submissions.declaration.upsert',
                     'api.v1.developer.submissions.submit',
                     'api.v1.submissions.ai-result.retry',
+                    'api.v1.evaluator.reviews.start',
+                    'api.v1.evaluator.reviews.assessment.upsert',
+                    'api.v1.evaluator.reviews.decision.store',
                 ], true)) {
                     $operation->addResponse(
                         OpenApiResponse::make(409)
-                            ->setDescription('Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, or INVALID_STATUS_TRANSITION).')
+                            ->setDescription('Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).')
                             ->setContent('application/json', $errorSchema),
                     );
                 }

@@ -17,11 +17,13 @@ use App\Models\ClassificationIndicator;
 use App\Models\ContentDeclaration;
 use App\Models\DeclarationDetail;
 use App\Models\DeveloperProfile;
+use App\Models\Evaluation;
 use App\Models\Game;
 use App\Models\GameAsset;
 use App\Models\GameVersion;
 use App\Models\Genre;
 use App\Models\Platform;
+use App\Models\RatingDecision;
 use App\Models\Submission;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -574,10 +576,14 @@ class GameSubmissionService
         DB::transaction(function () use ($user, $submission): void {
             $lockedSubmission = Submission::query()->whereKey($submission->id)->lockForUpdate()->firstOrFail();
 
-            if ($lockedSubmission->status !== SubmissionStatus::Draft) {
+            if (
+                $lockedSubmission->status !== SubmissionStatus::Draft
+                || Evaluation::query()->where('submission_id', $lockedSubmission->id)->exists()
+                || RatingDecision::query()->where('submission_id', $lockedSubmission->id)->exists()
+            ) {
                 $this->abortJson(
                     status: Response::HTTP_CONFLICT,
-                    message: 'Only draft submissions may be permanently deleted.',
+                    message: 'Only draft submissions without evaluation records may be permanently deleted.',
                     code: 'DRAFT_DELETE_FORBIDDEN',
                 );
             }

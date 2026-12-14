@@ -1164,7 +1164,7 @@
                         }
                     },
                     "409": {
-                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, or INVALID_STATUS_TRANSITION).",
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2098,7 +2098,7 @@
                         "$ref": "#/components/responses/ValidationException"
                     },
                     "409": {
-                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, or INVALID_STATUS_TRANSITION).",
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2256,7 +2256,7 @@
                         }
                     },
                     "409": {
-                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, or INVALID_STATUS_TRANSITION).",
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3059,7 +3059,7 @@
                         "$ref": "#/components/responses/ValidationException"
                     },
                     "409": {
-                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, or INVALID_STATUS_TRANSITION).",
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3206,7 +3206,7 @@
                         }
                     },
                     "409": {
-                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, or INVALID_STATUS_TRANSITION).",
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3372,7 +3372,7 @@
                         "$ref": "#/components/responses/ValidationException"
                     },
                     "409": {
-                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, or INVALID_STATUS_TRANSITION).",
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3525,7 +3525,7 @@
                         }
                     },
                     "409": {
-                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, or INVALID_STATUS_TRANSITION).",
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3818,6 +3818,1022 @@
                         "$ref": "#/components/responses/ValidationException"
                     }
                 }
+            }
+        },
+        "/v1/evaluator/queue": {
+            "get": {
+                "operationId": "v1.evaluator.queue.index",
+                "summary": "List submitted games eligible for Evaluator review (FIFO ordered, excluding Draft and own studio)",
+                "tags": [
+                    "EvaluatorReview"
+                ],
+                "parameters": [
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "active",
+                                "waiting_for_review",
+                                "ai_unavailable",
+                                "under_evaluation",
+                                "revision_required",
+                                "approved",
+                                "rejected",
+                                "all",
+                                null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 50
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated set of `EvaluatorQueueItemResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/EvaluatorQueueItemResource"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object",
+                                            "properties": {
+                                                "first": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "first",
+                                                "last",
+                                                "prev",
+                                                "next"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer",
+                                                    "minimum": 1
+                                                },
+                                                "from": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 1
+                                                },
+                                                "last_page": {
+                                                    "type": "integer",
+                                                    "minimum": 1
+                                                },
+                                                "links": {
+                                                    "type": "array",
+                                                    "description": "Generated paginator links.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "label": {
+                                                                "type": "string"
+                                                            },
+                                                            "active": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "url",
+                                                            "label",
+                                                            "active"
+                                                        ]
+                                                    }
+                                                },
+                                                "path": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Base path for paginator generated URLs."
+                                                },
+                                                "per_page": {
+                                                    "type": "integer",
+                                                    "description": "Number of items shown per page.",
+                                                    "minimum": 0
+                                                },
+                                                "to": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Number of the last item in the slice.",
+                                                    "minimum": 1
+                                                },
+                                                "total": {
+                                                    "type": "integer",
+                                                    "description": "Total number of items being paginated.",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "from",
+                                                "last_page",
+                                                "links",
+                                                "path",
+                                                "per_page",
+                                                "to",
+                                                "total"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "links",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "description": "Unauthenticated or revoked Sanctum Bearer token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden due to suspended account, unverified email, or insufficient role permissions.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/evaluator/reviews/{submission}": {
+            "get": {
+                "operationId": "v1.evaluator.reviews.show",
+                "summary": "Retrieve full Split-Screen Workbench payload for a non-Draft submission",
+                "tags": [
+                    "EvaluatorReview"
+                ],
+                "parameters": [
+                    {
+                        "name": "submission",
+                        "in": "path",
+                        "required": true,
+                        "description": "The submission ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "submission": {
+                                                    "allOf": [
+                                                        {
+                                                            "$ref": "#/components/schemas/SubmissionResource"
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "game_version",
+                                                                "assets",
+                                                                "content_declaration",
+                                                                "ai_result",
+                                                                "evaluation"
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                "evaluation": {
+                                                    "anyOf": [
+                                                        {
+                                                            "$ref": "#/components/schemas/EvaluationResource"
+                                                        },
+                                                        {
+                                                            "type": "null"
+                                                        }
+                                                    ]
+                                                },
+                                                "decision_history": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "allOf": [
+                                                            {
+                                                                "$ref": "#/components/schemas/RatingDecisionResource"
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "required": [
+                                                                    "version_number",
+                                                                    "attempt_number",
+                                                                    "age_category"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                },
+                                                "categories": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/ClassificationCategoryResource"
+                                                    }
+                                                },
+                                                "indicators": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "allOf": [
+                                                            {
+                                                                "$ref": "#/components/schemas/ClassificationIndicatorResource"
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "required": [
+                                                                    "default_min_age_category"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "submission",
+                                                "evaluation",
+                                                "decision_history",
+                                                "categories",
+                                                "indicators"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Submission or scoped asset record not found.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated or revoked Sanctum Bearer token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden due to suspended account, unverified email, or insufficient role permissions.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/evaluator/reviews/{submission}/start": {
+            "post": {
+                "operationId": "v1.evaluator.reviews.start",
+                "summary": "Claim a Waiting-for-Review or AI-Unavailable submission and transition to Under Evaluation",
+                "tags": [
+                    "EvaluatorReview"
+                ],
+                "parameters": [
+                    {
+                        "name": "submission",
+                        "in": "path",
+                        "required": true,
+                        "description": "The submission ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SubmissionResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/SubmissionResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "game_version",
+                                                        "assets",
+                                                        "content_declaration",
+                                                        "ai_result",
+                                                        "evaluation"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Submission or scoped asset record not found.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated or revoked Sanctum Bearer token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden due to suspended account, unverified email, or insufficient role permissions.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/evaluator/reviews/{submission}/assessment": {
+            "put": {
+                "operationId": "v1.evaluator.reviews.assessment.upsert",
+                "summary": "Save manual IGRS indicator assessment notes while submission is Under Evaluation",
+                "tags": [
+                    "EvaluatorReview"
+                ],
+                "parameters": [
+                    {
+                        "name": "submission",
+                        "in": "path",
+                        "required": true,
+                        "description": "The submission ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveAssessmentRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`EvaluationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/EvaluationResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "recommended_category",
+                                                        "details"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Submission or scoped asset record not found.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated or revoked Sanctum Bearer token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden due to suspended account, unverified email, or insufficient role permissions.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/evaluator/reviews/{submission}/decision": {
+            "post": {
+                "operationId": "v1.evaluator.reviews.decision.store",
+                "summary": "Record an official append-only rating decision (approved, revision_required, or rejected)",
+                "tags": [
+                    "EvaluatorReview"
+                ],
+                "parameters": [
+                    {
+                        "name": "submission",
+                        "in": "path",
+                        "required": true,
+                        "description": "The submission ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreDecisionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "submission": {
+                                                    "allOf": [
+                                                        {
+                                                            "$ref": "#/components/schemas/SubmissionResource"
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "game_version",
+                                                                "assets",
+                                                                "content_declaration",
+                                                                "ai_result",
+                                                                "evaluation"
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                "evaluation": {
+                                                    "$ref": "#/components/schemas/EvaluationResource"
+                                                },
+                                                "decision": {
+                                                    "allOf": [
+                                                        {
+                                                            "$ref": "#/components/schemas/RatingDecisionResource"
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "version_number",
+                                                                "attempt_number",
+                                                                "age_category"
+                                                            ]
+                                                        }
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "submission",
+                                                "evaluation",
+                                                "decision"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Submission or scoped asset record not found.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated or revoked Sanctum Bearer token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden due to suspended account, unverified email, or insufficient role permissions.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
             }
         },
         "/v1/auth/forgot-password": {
@@ -4463,6 +5479,38 @@
                 ],
                 "title": "AssetType"
             },
+            "ClassificationCategoryResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "min_age": {
+                        "type": "integer"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "sort_order": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "id",
+                    "code",
+                    "name",
+                    "min_age",
+                    "description",
+                    "sort_order"
+                ],
+                "title": "ClassificationCategoryResource"
+            },
             "ClassificationIndicatorResource": {
                 "type": "object",
                 "properties": {
@@ -4770,6 +5818,349 @@
                 ],
                 "title": "DeveloperProfileResource"
             },
+            "EvaluationDetailResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "indicator_id": {
+                        "type": "integer"
+                    },
+                    "is_present": {
+                        "type": "boolean"
+                    },
+                    "severity": {
+                        "type": "string",
+                        "enum": [
+                            "none",
+                            "mild",
+                            "moderate",
+                            "strong"
+                        ]
+                    },
+                    "evaluator_notes": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "indicator": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ClassificationIndicatorResource"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "indicator_id",
+                    "is_present",
+                    "severity",
+                    "evaluator_notes"
+                ],
+                "title": "EvaluationDetailResource"
+            },
+            "EvaluationResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "submission_id": {
+                        "type": "integer"
+                    },
+                    "evaluator_id": {
+                        "type": "integer"
+                    },
+                    "evaluator": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "full_name": {
+                                "type": "string"
+                            },
+                            "username": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "full_name",
+                            "username"
+                        ]
+                    },
+                    "recommended_category_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "recommended_category": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ClassificationCategoryResource"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "assessment_summary": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "started_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "completed_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "details": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EvaluationDetailResource"
+                        }
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "submission_id",
+                    "evaluator_id",
+                    "recommended_category_id",
+                    "assessment_summary",
+                    "started_at",
+                    "completed_at",
+                    "updated_at"
+                ],
+                "title": "EvaluationResource"
+            },
+            "EvaluatorQueueItemResource": {
+                "type": "object",
+                "properties": {
+                    "submission_id": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "draft",
+                            "submitted",
+                            "validation",
+                            "ai_analysis",
+                            "waiting_for_review",
+                            "ai_unavailable",
+                            "under_evaluation",
+                            "revision_required",
+                            "approved",
+                            "rejected"
+                        ]
+                    },
+                    "attempt_number": {
+                        "type": "integer"
+                    },
+                    "submitted_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "game": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "title": {
+                                "type": "string"
+                            },
+                            "slug": {
+                                "type": "string"
+                            },
+                            "game_mode": {
+                                "type": "string"
+                            },
+                            "official_age_category": {
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/components/schemas/ClassificationCategoryResource"
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ]
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "title",
+                            "slug",
+                            "game_mode",
+                            "official_age_category"
+                        ]
+                    },
+                    "version": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "version_number": {
+                                "type": "string"
+                            },
+                            "update_type": {
+                                "type": "string",
+                                "enum": [
+                                    "initial_release",
+                                    "minor_patch",
+                                    "content_update"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "version_number",
+                            "update_type"
+                        ]
+                    },
+                    "studio": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/EvaluatorStudioSummaryResource"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "ai_status": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "ai_recommended_age_code": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "ai_confidence": {
+                        "type": [
+                            "number",
+                            "null"
+                        ]
+                    },
+                    "assigned_evaluator": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "full_name": {
+                                "type": "string"
+                            },
+                            "username": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "full_name",
+                            "username"
+                        ]
+                    },
+                    "started_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "submission_id",
+                    "status",
+                    "attempt_number",
+                    "submitted_at",
+                    "game",
+                    "version",
+                    "studio",
+                    "ai_status",
+                    "ai_recommended_age_code",
+                    "ai_confidence",
+                    "assigned_evaluator",
+                    "started_at"
+                ],
+                "title": "EvaluatorQueueItemResource"
+            },
+            "EvaluatorStudioSummaryResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "studio_name": {
+                        "type": "string"
+                    },
+                    "country": {
+                        "type": "string"
+                    },
+                    "verification_status": {
+                        "type": "string",
+                        "enum": [
+                            "pending",
+                            "verified",
+                            "rejected"
+                        ]
+                    },
+                    "deleted_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "studio_name",
+                    "country",
+                    "verification_status",
+                    "deleted_at"
+                ],
+                "title": "EvaluatorStudioSummaryResource"
+            },
             "ForgotPasswordRequest": {
                 "type": "object",
                 "properties": {
@@ -4889,6 +6280,26 @@
                         "type": [
                             "string",
                             "null"
+                        ]
+                    },
+                    "official_age_category": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ClassificationCategoryResource"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "developer_profile": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/EvaluatorStudioSummaryResource"
+                            },
+                            {
+                                "type": "null"
+                            }
                         ]
                     },
                     "genres": {
@@ -5121,6 +6532,93 @@
                 ],
                 "title": "PlatformResource"
             },
+            "RatingDecisionResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "submission_id": {
+                        "type": "integer"
+                    },
+                    "evaluation_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "version_number": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "attempt_number": {
+                        "type": "integer"
+                    },
+                    "decided_by": {
+                        "type": "integer"
+                    },
+                    "decider": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "full_name": {
+                                "type": "string"
+                            },
+                            "username": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "full_name",
+                            "username"
+                        ]
+                    },
+                    "decision": {
+                        "type": "string"
+                    },
+                    "age_category": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ClassificationCategoryResource"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "decision_reason": {
+                        "type": "string"
+                    },
+                    "ai_agreed": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ]
+                    },
+                    "decided_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "submission_id",
+                    "evaluation_id",
+                    "decided_by",
+                    "decision",
+                    "decision_reason",
+                    "ai_agreed",
+                    "decided_at"
+                ],
+                "title": "RatingDecisionResource"
+            },
             "RegisterRequest": {
                 "type": "object",
                 "properties": {
@@ -5214,6 +6712,94 @@
                     "name"
                 ],
                 "title": "RoleResource"
+            },
+            "SaveAssessmentRequest": {
+                "type": "object",
+                "properties": {
+                    "recommended_category_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "assessment_summary": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "details": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "indicator_id": {
+                                    "type": "integer"
+                                },
+                                "is_present": {
+                                    "type": "boolean"
+                                },
+                                "severity": {
+                                    "type": "string",
+                                    "enum": [
+                                        "none",
+                                        "mild",
+                                        "moderate",
+                                        "strong"
+                                    ]
+                                },
+                                "evaluator_notes": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 1000
+                                }
+                            },
+                            "required": [
+                                "indicator_id",
+                                "is_present",
+                                "severity"
+                            ]
+                        },
+                        "minItems": 1,
+                        "uniqueItems": true
+                    }
+                },
+                "required": [
+                    "details"
+                ],
+                "title": "SaveAssessmentRequest"
+            },
+            "StoreDecisionRequest": {
+                "type": "object",
+                "properties": {
+                    "decision": {
+                        "type": "string",
+                        "enum": [
+                            "approved",
+                            "revision_required",
+                            "rejected"
+                        ]
+                    },
+                    "age_category_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "decision_reason": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 5000
+                    }
+                },
+                "required": [
+                    "decision",
+                    "decision_reason"
+                ],
+                "title": "StoreDecisionRequest"
             },
             "StoreDeveloperProfileRequest": {
                 "type": "object",
@@ -5471,6 +7057,16 @@
                         "anyOf": [
                             {
                                 "$ref": "#/components/schemas/AiResultResource"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "evaluation": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/EvaluationResource"
                             },
                             {
                                 "type": "null"
