@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ClassificationCategoryItem } from "@/lib/validators/evaluator";
 
 export type GameMode = "single_player" | "multiplayer" | "both";
 
@@ -119,12 +120,80 @@ export interface SubmissionDetail {
       primary_language: string;
       release_status: string;
       release_date: string | null;
+      official_age_category?: ClassificationCategoryItem | null;
       genres?: GenreItem[];
       platforms?: PlatformItem[];
     };
   };
   assets?: GameAssetItem[];
   content_declaration?: ContentDeclarationItem | null;
+}
+
+export interface DeveloperDecisionActor {
+  id: number;
+  full_name: string;
+  username: string;
+}
+
+export interface DeveloperVersionDecision {
+  id: number;
+  decision: "approved" | "revision_required" | "rejected" | string;
+  decision_reason: string;
+  ai_agreed: boolean | null;
+  decided_at: string | null;
+  age_category: ClassificationCategoryItem | null;
+  decider: DeveloperDecisionActor | null;
+}
+
+export interface DeveloperVersionSubmission {
+  id: number;
+  game_version_id: number;
+  parent_submission_id: number | null;
+  attempt_number: number;
+  status: SubmissionStatus;
+  assets_count: number;
+  submitted_at: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  ai_result?: {
+    id: number;
+    status: string;
+    recommended_age_code: string | null;
+    overall_confidence: number | null;
+  } | null;
+  assigned_evaluator?: DeveloperDecisionActor | null;
+  rating_decisions?: DeveloperVersionDecision[];
+}
+
+export interface DeveloperVersionSummary {
+  id: number;
+  game_id: number;
+  version_number: string;
+  update_type: string;
+  changelog: string | null;
+  is_published_version: boolean;
+  published_at: string | null;
+  created_at: string | null;
+  submissions: DeveloperVersionSubmission[];
+}
+
+export interface DeveloperGameDetail {
+  id: number;
+  developer_profile_id: number;
+  title: string;
+  slug: string;
+  description: string;
+  publisher_name: string | null;
+  game_mode: string;
+  primary_language: string;
+  release_status: string;
+  release_date: string | null;
+  official_age_category: ClassificationCategoryItem | null;
+  genres: GenreItem[];
+  platforms: PlatformItem[];
+  versions: DeveloperVersionSummary[];
+  created_at: string | null;
+  updated_at: string | null;
 }
 
 export interface DeveloperGameSummary {
@@ -138,6 +207,7 @@ export interface DeveloperGameSummary {
   primary_language: string;
   release_status: string;
   release_date: string | null;
+  official_age_category?: ClassificationCategoryItem | null;
   genres?: GenreItem[];
   platforms?: PlatformItem[];
   latest_submission: {
@@ -604,4 +674,77 @@ export function getSubmissionStatusMeta(status: SubmissionStatus): {
           "border-state-danger/30 bg-state-danger-bg text-state-danger",
       };
   }
+}
+
+export const createGameVersionSchema = z.object({
+  version_number: z
+    .string()
+    .trim()
+    .min(3, "Nomor versi minimal 3 karakter (mis. 1.0.1).")
+    .max(50, "Nomor versi maksimal 50 karakter.")
+    .regex(
+      /^v?\d+\.\d+(\.\d+)?$/i,
+      "Gunakan format versi numerik yang valid (misal: 1.0.1 atau 2.0.0).",
+    ),
+  update_type: z.enum(["minor_patch", "content_update"], {
+    message: "Pilih tipe pembaruan Minor Patch atau Content Update.",
+  }),
+  changelog: z
+    .string()
+    .trim()
+    .min(10, "Catatan perubahan versi minimal 10 karakter.")
+    .max(3000, "Catatan perubahan versi maksimal 3000 karakter."),
+  clone_latest_assets: z.boolean().default(true),
+});
+
+export const updateGameReleaseStatusSchema = z.object({
+  release_status: z.enum(["unreleased", "released"], {
+    message: "Status rilis harus Unreleased atau Released.",
+  }),
+  release_date: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Gunakan format tanggal YYYY-MM-DD.")
+    .nullable()
+    .optional(),
+});
+
+export function getVersionUpdateTypeLabel(updateType?: string | null): string {
+  switch (updateType) {
+    case "minor_patch":
+      return "Minor Patch (Perbaikan Ringan)";
+    case "content_update":
+      return "Content Update (Pembaruan Konten)";
+    case "initial_release":
+      return "Rilis Perdana";
+    default:
+      return "Pembaruan Versi";
+  }
+}
+
+export function getReleaseStatusMeta(releaseStatus?: string | null): {
+  label: string;
+  badgeClass: string;
+} {
+  if (releaseStatus === "released") {
+    return {
+      label: "Tayang Publik (Released)",
+      badgeClass:
+        "border-state-success/30 bg-state-success-bg text-state-success",
+    };
+  }
+  return {
+    label: "Belum Dirilis (Unreleased)",
+    badgeClass: "border-border-default bg-subtle text-ink-secondary",
+  };
+}
+
+export function hasActiveNonTerminalSubmission(
+  versions: DeveloperVersionSummary[],
+): boolean {
+  return versions.some((version) =>
+    (version.submissions ?? []).some(
+      (sub) => sub.status !== "approved" && sub.status !== "rejected",
+    ),
+  );
 }

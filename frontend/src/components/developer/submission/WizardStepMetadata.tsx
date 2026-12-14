@@ -60,6 +60,13 @@ export function WizardStepMetadata({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  const isTitleLocked =
+    mode === "edit" &&
+    (Boolean(game?.official_age_category) ||
+      game?.release_status === "released" ||
+      (version?.update_type != null &&
+        version.update_type !== "initial_release"));
+
   function toggleId(list: number[], id: number): number[] {
     return list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
   }
@@ -109,6 +116,14 @@ export function WizardStepMetadata({
         const bffErr = await parseBffError(response);
         if (response.status === 409 && bffErr.code === "SUBMISSION_LOCKED") {
           onLocked?.(bffErr.message);
+          return;
+        }
+        if (
+          response.status === 409 &&
+          bffErr.code === "PUBLISHED_GAME_TITLE_LOCKED"
+        ) {
+          setFieldErrors({ title: [bffErr.message] });
+          setErrorMsg(bffErr.message);
           return;
         }
         setFieldErrors(bffErr.fieldErrors);
@@ -163,10 +178,21 @@ export function WizardStepMetadata({
             id="meta-title"
             type="text"
             value={title}
+            readOnly={isTitleLocked}
             disabled={inputDisabled}
-            onChange={(e) => setTitle(e.target.value)}
-            className="min-h-11 sm:min-h-10 w-full rounded-lg border border-border-default bg-surface px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary disabled:bg-subtle"
+            aria-invalid={Boolean(fieldErrors.title?.[0])}
+            onChange={(e) => {
+              if (!isTitleLocked) {
+                setTitle(e.target.value);
+              }
+            }}
+            className="min-h-11 sm:min-h-10 w-full rounded-lg border border-border-default bg-surface px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary read-only:bg-subtle disabled:bg-subtle"
           />
+          {isTitleLocked ? (
+            <p className="mt-1 text-xs text-ink-muted">
+              Judul game dikunci setelah versi terbit atau berstatus Released agar tautan katalog publik tidak putus (RULE-03).
+            </p>
+          ) : null}
           {fieldErrors.title?.[0] ? (
             <p className="mt-1 text-xs text-state-danger">{fieldErrors.title[0]}</p>
           ) : null}
@@ -268,7 +294,9 @@ export function WizardStepMetadata({
             htmlFor="meta-version"
             className="mb-1.5 block text-sm font-semibold text-ink"
           >
-            Nomor Versi Awal *
+            {version?.update_type && version.update_type !== "initial_release"
+              ? "Nomor Versi *"
+              : "Nomor Versi Awal *"}
           </label>
           <input
             id="meta-version"

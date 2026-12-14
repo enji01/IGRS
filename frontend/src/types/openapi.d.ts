@@ -239,6 +239,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/developer/games/{game}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve full version history, submission attempts, and decision feedback for an owned game */
+        get: operations["v1.developer.games.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/developer/games/{game}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a subsequent game version (Minor Patch or Content Update) and its initial Draft submission
+         * @description Requires a verified developer studio profile and no open non-terminal submission on the game (RULE-07, RULE-08).
+         */
+        post: operations["v1.developer.games.versions.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/developer/games/{game}/release-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Toggle public release visibility (Unreleased vs Released) for an officially classified game (RULE-03) */
+        patch: operations["v1.developer.games.release-status.update"];
+        trace?: never;
+    };
     "/v1/developer/profile": {
         parameters: {
             query?: never;
@@ -387,8 +441,28 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Transition a complete Draft submission to Submitted status for verified developer studios (RULE-07, RULE-09, RULE-10) */
+        /** Transition a complete Draft submission to Submitted status for verified developer studios (RULE-07, RULE-08, RULE-09, RULE-10) */
         post: operations["v1.developer.submissions.submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/developer/submissions/{submission}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create an editable Draft revision attempt (attempt N+1) from a revision_required submission (RULE-09, RULE-11)
+         * @description Clones active private assets and content declaration into the new Draft while keeping parent attempt immutable.
+         */
+        post: operations["v1.developer.submissions.revisions.store"];
         delete?: never;
         options?: never;
         head?: never;
@@ -709,6 +783,26 @@ export interface components {
             developer_notes: string | null;
             indicator?: components["schemas"]["ClassificationIndicatorResource"] | null;
         };
+        /** DeveloperGameDetailResource */
+        DeveloperGameDetailResource: {
+            id: number;
+            developer_profile_id: number;
+            title: string;
+            slug: string;
+            description: string;
+            publisher_name: string | null;
+            game_mode: string;
+            primary_language: string;
+            /** @enum {string} */
+            release_status: "unreleased" | "released";
+            release_date: string | null;
+            official_age_category?: components["schemas"]["ClassificationCategoryResource"] | null;
+            genres?: components["schemas"]["GenreResource"][];
+            platforms?: components["schemas"]["PlatformResource"][];
+            versions?: components["schemas"]["DeveloperVersionSummaryResource"][];
+            created_at: string | null;
+            updated_at: string | null;
+        };
         /** DeveloperProfileResource */
         DeveloperProfileResource: {
             id: number;
@@ -739,6 +833,58 @@ export interface components {
                 full_name: string;
                 username: string;
             } | null;
+        };
+        /** DeveloperVersionSubmissionResource */
+        DeveloperVersionSubmissionResource: {
+            id: number;
+            game_version_id: number;
+            parent_submission_id: number | null;
+            attempt_number: number;
+            /** @enum {string} */
+            status: "draft" | "submitted" | "validation" | "ai_analysis" | "waiting_for_review" | "ai_unavailable" | "under_evaluation" | "revision_required" | "approved" | "rejected";
+            assets_count: number;
+            submitted_at: string | null;
+            created_at: string | null;
+            updated_at: string | null;
+            ai_result?: components["schemas"]["AiResultResource"] | null;
+            assigned_evaluator?: {
+                id: number;
+                full_name: string;
+                username: string;
+            } | null;
+            rating_decisions?: {
+                id: number;
+                decision: string;
+                decision_reason: string;
+                ai_agreed: boolean | null;
+                decided_at: string;
+                age_category: {
+                    id: number;
+                    code: string;
+                    name: string;
+                    min_age: number;
+                    description: string;
+                    sort_order: number;
+                } | null;
+                decider: {
+                    id: number;
+                    full_name: string;
+                    username: string;
+                } | null;
+            }[];
+        };
+        /** DeveloperVersionSummaryResource */
+        DeveloperVersionSummaryResource: {
+            id: number;
+            game_id: number;
+            version_number: string;
+            /** @enum {string} */
+            update_type: "initial_release" | "minor_patch" | "content_update";
+            changelog: string | null;
+            is_published_version: boolean;
+            published_at: string | null;
+            created_at: string | null;
+            submissions?: components["schemas"]["DeveloperVersionSubmissionResource"][];
         };
         /** EvaluationDetailResource */
         EvaluationDetailResource: {
@@ -828,6 +974,11 @@ export interface components {
             stream_url: string;
             created_at: string | null;
         };
+        /**
+         * GameReleaseStatus
+         * @enum {string}
+         */
+        GameReleaseStatus: "unreleased" | "released";
         /** GameResource */
         GameResource: {
             id: number;
@@ -981,6 +1132,14 @@ export interface components {
             version_number?: string | null;
             changelog?: string | null;
         };
+        /** StoreGameVersionRequest */
+        StoreGameVersionRequest: {
+            version_number: string;
+            /** @enum {string} */
+            update_type: "minor_patch" | "content_update";
+            changelog: string;
+            clone_latest_assets?: boolean;
+        };
         /** SubmissionAiStatusResource */
         SubmissionAiStatusResource: {
             submission_id: number;
@@ -1035,6 +1194,12 @@ export interface components {
             platform_ids?: number[];
             version_number?: string;
             changelog?: string | null;
+        };
+        /** UpdateGameReleaseStatusRequest */
+        UpdateGameReleaseStatusRequest: {
+            release_status: components["schemas"]["GameReleaseStatus"];
+            /** Format: date-time */
+            release_date?: string | null;
         };
         /** UpdatePasswordRequest */
         UpdatePasswordRequest: {
@@ -1578,7 +1743,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Submission or scoped asset record not found. */
+            /** @description Game, submission, or scoped asset record not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1651,7 +1816,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Submission or scoped asset record not found. */
+            /** @description Game, submission, or scoped asset record not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1663,7 +1828,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1872,6 +2037,260 @@ export interface operations {
                     "application/json": {
                         message: string;
                         code?: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.developer.games.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The game ID */
+                game: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["DeveloperGameDetailResource"];
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Game, submission, or scoped asset record not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.developer.games.versions.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The game ID */
+                game: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreGameVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description New game version (Minor Patch or Content Update) and Draft submission created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["SubmissionResource"];
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Game, submission, or scoped asset record not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.developer.games.release-status.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The game ID */
+                game: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateGameReleaseStatusRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["GameResource"];
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Game, submission, or scoped asset record not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
                     };
                 };
             };
@@ -2174,7 +2593,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Submission or scoped asset record not found. */
+            /** @description Game, submission, or scoped asset record not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2186,7 +2605,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2261,7 +2680,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Submission or scoped asset record not found. */
+            /** @description Game, submission, or scoped asset record not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2273,7 +2692,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2560,7 +2979,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Submission or scoped asset record not found. */
+            /** @description Game, submission, or scoped asset record not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2632,7 +3051,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Submission or scoped asset record not found. */
+            /** @description Game, submission, or scoped asset record not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2644,7 +3063,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2721,7 +3140,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Submission or scoped asset record not found. */
+            /** @description Game, submission, or scoped asset record not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2733,7 +3152,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2811,7 +3230,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Submission or scoped asset record not found. */
+            /** @description Game, submission, or scoped asset record not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2823,7 +3242,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2897,7 +3316,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Submission or scoped asset record not found. */
+            /** @description Game, submission, or scoped asset record not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2909,7 +3328,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2930,6 +3349,92 @@ export interface operations {
                     "application/json": {
                         message: string;
                         errors: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.developer.submissions.revisions.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The submission ID */
+                submission: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Editable Draft revision attempt created from revision_required parent. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["SubmissionResource"];
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Game, submission, or scoped asset record not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
                     };
                 };
             };
@@ -3194,7 +3699,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Submission or scoped asset record not found. */
+            /** @description Game, submission, or scoped asset record not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3267,7 +3772,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Submission or scoped asset record not found. */
+            /** @description Game, submission, or scoped asset record not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3279,7 +3784,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3356,7 +3861,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Submission or scoped asset record not found. */
+            /** @description Game, submission, or scoped asset record not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3368,7 +3873,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3449,7 +3954,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Submission or scoped asset record not found. */
+            /** @description Game, submission, or scoped asset record not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3461,7 +3966,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Workflow state conflict (SUBMISSION_LOCKED, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
+            /** @description Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION). */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -9,6 +9,7 @@ import type {
 } from "@/lib/validators/developer";
 import {
   rewriteSubmissionAssetUrls,
+  type DeveloperGameDetail,
   type DeveloperGamesResponse,
   type SubmissionDetail,
   type TaxonomiesData,
@@ -242,6 +243,21 @@ export type DeveloperGamesPageResult =
       status: "ready";
       profileStatus: DeveloperProfile["verification_status"];
       games: DeveloperGamesResponse;
+    };
+
+export type DeveloperGameDetailPageResult =
+  | { status: "unauthenticated" }
+  | { status: "invalid"; reason: SessionInvalidReason }
+  | { status: "no_profile" }
+  | { status: "archived"; message: string }
+  | { status: "forbidden"; message: string }
+  | { status: "not_found" }
+  | { status: "error"; message: string }
+  | {
+      status: "ready";
+      game: DeveloperGameDetail;
+      isVerifiedDeveloper: boolean;
+      studioStatus: DeveloperProfile["verification_status"];
     };
 
 export type SubmissionNewPageResult =
@@ -547,5 +563,72 @@ export async function fetchSubmissionWizardState(
     taxonomies: taxonomiesRes.data.data,
     isVerifiedDeveloper: studioStatus === "verified" && hasDeveloperRole,
     studioStatus,
+  };
+}
+
+/**
+ * Fetches full version history and release status for a developer-owned game inside a Suspense boundary.
+ */
+export async function fetchDeveloperGameDetailPageState(
+  gameId: string,
+): Promise<DeveloperGameDetailPageResult> {
+  if (!/^\d+$/.test(gameId)) {
+    return { status: "not_found" };
+  }
+
+  const ctx = await resolveDeveloperAccessContext();
+  if (ctx.status !== "ok") {
+    return ctx;
+  }
+
+  const upstream = await callLaravelApi<{
+    message?: string;
+    code?: string;
+    data?: DeveloperGameDetail;
+  }>(`/api/v1/developer/games/${gameId}`, {
+    method: "GET",
+    token: ctx.token,
+  });
+
+  if (upstream.ok && upstream.data?.data) {
+    const hasDeveloperRole = (ctx.user.roles ?? []).some(
+      (role) => role.slug.toLowerCase() === "developer",
+    );
+    return {
+      status: "ready",
+      game: upstream.data.data,
+      isVerifiedDeveloper:
+        ctx.profile.verification_status === "verified" && hasDeveloperRole,
+      studioStatus: ctx.profile.verification_status,
+    };
+  }
+
+  if (upstream.status === 401) {
+    return { status: "invalid", reason: "expired" };
+  }
+
+  if (upstream.status === 403) {
+    if (isSessionInvalidationCode(upstream.data?.code)) {
+      return {
+        status: "invalid",
+        reason: mapInvalidAccountReason(upstream.data?.code),
+      };
+    }
+    return {
+      status: "forbidden",
+      message:
+        upstream.data?.message ??
+        "Anda tidak memiliki izin untuk mengakses game ini.",
+    };
+  }
+
+  if (upstream.status === 404) {
+    return { status: "not_found" };
+  }
+
+  return {
+    status: "error",
+    message:
+      upstream.data?.message ?? "Gagal memuat detail versi game dari server.",
   };
 }
