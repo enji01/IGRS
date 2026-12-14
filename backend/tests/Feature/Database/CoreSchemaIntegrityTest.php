@@ -87,6 +87,7 @@ class CoreSchemaIntegrityTest extends TestCase
     public function test_audit_chain_enforces_on_delete_restrict_and_soft_deletes(): void
     {
         $developer = User::factory()->verifiedDeveloper()->create();
+        $developer->loadMissing('developerProfile');
         $game = Game::factory()->for($developer->developerProfile)->create();
         $version = GameVersion::factory()->for($game)->create(['version_number' => '1.0.0']);
         $submission = Submission::factory()
@@ -115,6 +116,7 @@ class CoreSchemaIntegrityTest extends TestCase
     public function test_version_and_submission_attempt_uniqueness_and_declaration_normalization(): void
     {
         $developer = User::factory()->verifiedDeveloper()->create();
+        $developer->loadMissing('developerProfile');
         $game = Game::factory()->for($developer->developerProfile)->create();
         $version = GameVersion::factory()->for($game)->create(['version_number' => '1.0.0']);
 

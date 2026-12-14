@@ -169,7 +169,7 @@ flowchart LR
 
 ## Open Questions
 - **OQ-01:** `[NEEDS CLARIFICATION: Penyedia API Vision/LLM yang akan dipakai Python FastAPI AI Service (misalnya Gemini API, OpenAI Vision, atau model lokal/mock deterministik untuk uji offline)]` — *Owner: Developer, dibutuhkan sebelum Epik 2 (`E2-S1`).*
-- **OQ-02:** `[NEEDS CLARIFICATION: Lingkungan penyimpanan file privat saat diuji bersama teman (Local Private Disk Laravel vs MinIO S3-compatible container)]` — *Owner: Developer, dibutuhkan saat Epik 0 (`E0-02`) / Epik 1 (`E1-S4`).*
+- **OQ-02:** `[RESOLVED via BDR-003: Menggunakan Laravel Local Private Disk ('private' -> storage/app/private) sebagai default demo/lokal tanpa mewajibkan Docker, dengan konfigurasi env PRIVATE_FILESYSTEM_DRIVER yang siap dialihkan ke MinIO/S3.]` — *Owner: Developer, dikunci saat `/feature-spec E1-S4`.*
 
 ---
 
@@ -177,4 +177,5 @@ flowchart LR
 <!-- PRD_REVISION_LOG_START -->
 - **[2026-12-12] [BDR-001 — Baseline PRD]:** Pengesahan spesifikasi produk awal hasil `/forge-constitution` Tahap 1–2.
 - **[2026-12-12] [BDR-002 — Kalibrasi Database ke MySQL 8.0]:** Menyesuaikan target database dari PostgreSQL 16 ke MySQL 8.0.30 + Redis bawaan Laragon sesuai kesiapan lingkungan lokal `E0-01`.
+- **[2026-12-14] [BDR-003 — Penyimpanan Aset Privat Lokal Configurable (`OQ-02`)]:** Mengunci disk `'private'` berbasis `local` (`storage/app/private`) sebagai default MVP agar demo lokal Laragon berjalan ringan, tetap env-configurable ke `s3`/MinIO, serta menyepakati pengisian *Draft* boleh dilakukan sejak profil studio terdaftar sementara *Submit* tetap terkunci hingga `Verified` (`RULE-07`) dengan syarat minimal 1 Cover + 1 Screenshot + deklarasi konten terkonfirmasi.
 <!-- PRD_REVISION_LOG_END -->
