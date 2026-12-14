@@ -97,10 +97,46 @@ export async function parseJsonBody(
   }
 }
 
+export type ClearCookieOnAuthErrorMode = boolean | "session_only";
+
+const SESSION_INVALIDATION_CODES = new Set([
+  "ACCOUNT_SUSPENDED",
+  "EMAIL_NOT_VERIFIED",
+  "ACCOUNT_UNAVAILABLE",
+]);
+
+export function isSessionInvalidationCode(code: unknown): boolean {
+  return typeof code === "string" && SESSION_INVALIDATION_CODES.has(code);
+}
+
+function shouldClearAuthCookie<T>(
+  upstream: UpstreamResult<T>,
+  mode: ClearCookieOnAuthErrorMode | undefined,
+): boolean {
+  if (!mode) {
+    return false;
+  }
+
+  if (upstream.status === 401) {
+    return true;
+  }
+
+  if (upstream.status !== 403) {
+    return false;
+  }
+
+  if (mode === true) {
+    return true;
+  }
+
+  const code = (upstream.data as { code?: unknown } | null)?.code;
+  return isSessionInvalidationCode(code);
+}
+
 export function relayUpstreamJson<T = Record<string, unknown>>(
   request: NextRequest,
   upstream: UpstreamResult<T>,
-  options: { clearCookieOnAuthError?: boolean } = {},
+  options: { clearCookieOnAuthError?: ClearCookieOnAuthErrorMode } = {},
 ): NextResponse {
   const extraHeaders = upstream.retryAfter
     ? { "Retry-After": upstream.retryAfter }
@@ -108,10 +144,7 @@ export function relayUpstreamJson<T = Record<string, unknown>>(
 
   const response = noStoreJson(upstream.data, upstream.status, extraHeaders);
 
-  if (
-    options.clearCookieOnAuthError &&
-    (upstream.status === 401 || upstream.status === 403)
-  ) {
+  if (shouldClearAuthCookie(upstream, options.clearCookieOnAuthError)) {
     response.cookies.set(
       AUTH_COOKIE_NAME,
       "",

@@ -4,11 +4,13 @@ import {
   Building2,
   ClipboardList,
   ShieldAlert,
+  ShieldCheck,
   UserCog,
 } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { VerificationStatusBadge } from "@/components/developer/VerificationStatusBadge";
 import { LogoutButton } from "@/components/layout/LogoutButton";
 import { AvatarBadge } from "@/components/ui/AvatarBadge";
 import { FormAlert } from "@/components/ui/FormAlert";
@@ -55,6 +57,9 @@ async function DashboardGate() {
   }
 
   const { user } = session;
+  const isAdmin = (user.roles ?? []).some(
+    (role) => role.slug.toLowerCase() === "admin",
+  );
 
   return (
     <div className="space-y-6">
@@ -142,7 +147,7 @@ async function DashboardGate() {
           </div>
         </section>
 
-        <section className="space-y-3 rounded-xl border border-border-default bg-surface p-5 shadow-xs">
+        <section className="min-w-0 space-y-3 rounded-xl border border-border-default bg-surface p-5 shadow-xs">
           <div className="flex items-center gap-2">
             <Building2 className="h-5 w-5 text-brand-primary" aria-hidden="true" />
             <h2 className="text-base font-semibold text-ink">
@@ -151,37 +156,74 @@ async function DashboardGate() {
           </div>
 
           {user.developer_profile ? (
-            <div className="space-y-2 text-sm">
-              <p className="text-ink">
-                Studio:{" "}
-                <span className="font-semibold">
-                  {user.developer_profile.studio_name}
+            <div className="min-w-0 space-y-3 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="min-w-0 break-words text-ink">
+                  Studio:{" "}
+                  <span className="font-semibold">
+                    {user.developer_profile.studio_name}
+                  </span>
+                </p>
+                <VerificationStatusBadge
+                  status={user.developer_profile.verification_status}
+                />
+              </div>
+              <Link
+                href="/developer/register"
+                className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-sm text-sm font-semibold text-brand-primary hover:text-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+              >
+                <span>
+                  {user.developer_profile.verification_status === "rejected"
+                    ? "Perbaiki & Ajukan Ulang"
+                    : "Kelola Profil Studio"}
                 </span>
-              </p>
-              <p className="text-ink-secondary">
-                Status verifikasi:{" "}
-                <span className="font-mono font-semibold text-ink">
-                  {user.developer_profile.verification_status}
-                </span>
-              </p>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
             </div>
           ) : (
             <div className="space-y-3">
               <p className="text-sm leading-relaxed text-ink-secondary">
-                Akun ini belum terhubung dengan profil studio developer. Pendaftaran
-                studio untuk pengajuan klasifikasi game akan dibuka pada tahap berikutnya.
+                Akun ini belum terhubung dengan profil studio developer.
+                Daftarkan studio Anda untuk diverifikasi sebelum mengajukan game.
               </p>
               <Link
-                href="/profile"
-                className="inline-flex items-center gap-1.5 rounded-sm text-sm font-semibold text-brand-primary hover:text-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+                href="/developer/register"
+                className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-sm text-sm font-semibold text-brand-primary hover:text-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
               >
-                <span>Perbarui detail akun</span>
+                <span>Daftarkan Studio</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
           )}
         </section>
       </div>
+
+      {isAdmin ? (
+        <section className="flex flex-col justify-between gap-4 rounded-xl border border-border-default bg-surface p-5 shadow-xs sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3">
+            <ShieldCheck
+              className="mt-0.5 h-5 w-5 shrink-0 text-brand-primary"
+              aria-hidden="true"
+            />
+            <div className="space-y-1">
+              <h2 className="text-base font-semibold text-ink">
+                Panel Administrator — Verifikasi Studio
+              </h2>
+              <p className="text-sm leading-relaxed text-ink-secondary">
+                Tinjau dan putuskan permohonan verifikasi studio developer yang
+                menunggu persetujuan.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/admin/developers"
+            className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-brand-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+          >
+            <span>Buka Antrean Verifikasi</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </section>
+      ) : null}
 
       <section className="rounded-xl border border-dashed border-border-default bg-surface p-6">
         <div className="flex items-start gap-3">

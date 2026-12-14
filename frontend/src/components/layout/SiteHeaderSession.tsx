@@ -9,16 +9,33 @@ export async function SiteHeaderSession() {
 
   if (session.status === "authenticated") {
     const { user } = session;
+    const isAdmin = (user.roles ?? []).some(
+      (role) => role.slug.toLowerCase() === "admin",
+    );
 
     return (
       <>
-        <div className="hidden items-center gap-3 sm:flex">
+        <div className="hidden items-center gap-2.5 lg:flex">
           <Link
             href="/dashboard"
             className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             Dashboard
           </Link>
+          <Link
+            href="/developer/register"
+            className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+          >
+            Studio Developer
+          </Link>
+          {isAdmin ? (
+            <Link
+              href="/admin/developers"
+              className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+            >
+              Verifikasi Studio
+            </Link>
+          ) : null}
           <Link
             href="/profile"
             className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2.5 text-sm font-medium text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
@@ -32,14 +49,18 @@ export async function SiteHeaderSession() {
           </Link>
           <LogoutButton />
         </div>
-        <MobileMenuToggle isAuthenticated={true} userName={user.full_name} />
+        <MobileMenuToggle
+          isAuthenticated={true}
+          userName={user.full_name}
+          isAdmin={isAdmin}
+        />
       </>
     );
   }
 
   return (
     <>
-      <div className="hidden items-center gap-2.5 sm:flex">
+      <div className="hidden items-center gap-2.5 lg:flex">
         <Link
           href="/login"
           className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border-default bg-surface px-4 text-sm font-medium text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
