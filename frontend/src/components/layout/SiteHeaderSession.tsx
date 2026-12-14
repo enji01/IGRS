@@ -12,6 +12,7 @@ export async function SiteHeaderSession() {
     const isAdmin = (user.roles ?? []).some(
       (role) => role.slug.toLowerCase() === "admin",
     );
+    const hasStudioProfile = Boolean(user.developer_profile);
 
     return (
       <>
@@ -28,6 +29,14 @@ export async function SiteHeaderSession() {
           >
             Studio Developer
           </Link>
+          {hasStudioProfile ? (
+            <Link
+              href="/developer/games"
+              className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+            >
+              Pengajuan Game
+            </Link>
+          ) : null}
           {isAdmin ? (
             <Link
               href="/admin/developers"
@@ -53,6 +62,7 @@ export async function SiteHeaderSession() {
           isAuthenticated={true}
           userName={user.full_name}
           isAdmin={isAdmin}
+          hasStudioProfile={hasStudioProfile}
         />
       </>
     );

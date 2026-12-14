@@ -10,12 +10,14 @@ interface MobileMenuToggleProps {
   isAuthenticated: boolean;
   userName?: string;
   isAdmin?: boolean;
+  hasStudioProfile?: boolean;
 }
 
 export function MobileMenuToggle({
   isAuthenticated,
   userName,
   isAdmin = false,
+  hasStudioProfile = false,
 }: MobileMenuToggleProps) {
   const pathname = usePathname();
   const [openedPath, setOpenedPath] = useState<string | null>(null);
@@ -80,6 +82,15 @@ export function MobileMenuToggle({
                 >
                   Studio Developer
                 </Link>
+                {hasStudioProfile ? (
+                  <Link
+                    href="/developer/games"
+                    onClick={() => setOpenedPath(null)}
+                    className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+                  >
+                    Pengajuan Game
+                  </Link>
+                ) : null}
                 {isAdmin ? (
                   <Link
                     href="/admin/developers"
