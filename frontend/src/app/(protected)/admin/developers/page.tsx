@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AdminDeveloperQueuePanel } from "@/components/admin/AdminDeveloperQueuePanel";
+import { AdminNavTabs } from "@/components/admin/AdminNavTabs";
 import { FormAlert } from "@/components/ui/FormAlert";
 import { fetchAdminDeveloperQueuePageState } from "@/lib/developer-server";
 
@@ -63,10 +64,13 @@ async function AdminDevelopersGate() {
   }
 
   return (
-    <AdminDeveloperQueuePanel
-      initialQueue={result.queue}
-      currentAdminId={result.currentAdminId}
-    />
+    <div className="space-y-6">
+      <AdminNavTabs active="developers" />
+      <AdminDeveloperQueuePanel
+        initialQueue={result.queue}
+        currentAdminId={result.currentAdminId}
+      />
+    </div>
   );
 }
 

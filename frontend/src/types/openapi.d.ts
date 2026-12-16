@@ -64,6 +64,108 @@ export interface paths {
         patch: operations["v1.admin.developers.verify"];
         trace?: never;
     };
+    "/v1/admin/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve Admin governance dashboard metrics, active IGRS settings counts, and 5 most recent audit log events */
+        get: operations["v1.admin.dashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Query the immutable append-only audit trail with actor, action, and date range filters (RULE-12) */
+        get: operations["v1.admin.audit-logs.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the 6 locked IGRS age categories (RULE-02) and all classification content indicators */
+        get: operations["v1.admin.settings.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/settings/categories/{category}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update descriptive label or guidance text of an official IGRS category without altering RULE-02 locked fields */
+        patch: operations["v1.admin.settings.categories.update"];
+        trace?: never;
+    };
+    "/v1/admin/settings/indicators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register a new classification indicator for developer declarations, AI pre-rating, and manual evaluation */
+        post: operations["v1.admin.settings.indicators.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/settings/indicators/{indicator}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update or toggle an existing classification indicator while protecting the last active indicator */
+        patch: operations["v1.admin.settings.indicators.update"];
+        trace?: never;
+    };
     "/v1/admin/users": {
         parameters: {
             query?: never;
@@ -122,6 +224,43 @@ export interface paths {
          * @description Enforces self-suspend and last active verified admin locks while recording the reason in the audit log.
          */
         patch: operations["v1.admin.users.status.update"];
+        trace?: never;
+    };
+    "/v1/admin/users/{user}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Soft-delete (archive) a user account and revoke all active Sanctum tokens (RULE-11)
+         * @description Blocks self-archive and archiving the last active verified Administrator inside a deterministic lock transaction.
+         */
+        delete: operations["v1.admin.users.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{userId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore a previously soft-deleted user account while preserving audit trail integrity (RULE-11) */
+        post: operations["v1.admin.users.restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/submissions/{submission}/ai-result": {
@@ -785,6 +924,31 @@ export interface components {
          * @enum {string}
          */
         AccountStatus: "active" | "suspended";
+        /** AdminAuditLogResource */
+        AdminAuditLogResource: {
+            id: number;
+            actor_id: number | null;
+            actor_type: components["schemas"]["AuditActorType"] | ("human" | "system");
+            actor_email: string | null;
+            actor_role: string | null;
+            actor?: {
+                id: number;
+                full_name: string;
+                username: string;
+            } | null;
+            action: string;
+            auditable_type: string;
+            auditable_id: number;
+            old_values: {
+                [key: string]: unknown;
+            } | null;
+            new_values: {
+                [key: string]: unknown;
+            } | null;
+            ip_address: string | null;
+            user_agent: string | null;
+            created_at: string;
+        };
         /** AiJobLogSummaryResource */
         AiJobLogSummaryResource: {
             id: number;
@@ -1251,6 +1415,15 @@ export interface components {
             changelog: string;
             clone_latest_assets?: boolean;
         };
+        /** StoreIndicatorRequest */
+        StoreIndicatorRequest: {
+            code: string;
+            name: string;
+            description: string;
+            default_min_age_category_id?: number | null;
+            sort_order?: number | null;
+            is_active?: boolean | null;
+        };
         /** SubmissionAiStatusResource */
         SubmissionAiStatusResource: {
             submission_id: number;
@@ -1282,6 +1455,15 @@ export interface components {
          * @enum {string}
          */
         SubmissionStatus: "draft" | "submitted" | "validation" | "ai_analysis" | "waiting_for_review" | "ai_unavailable" | "under_evaluation" | "revision_required" | "approved" | "rejected";
+        /** UpdateCategorySettingRequest */
+        UpdateCategorySettingRequest: {
+            code?: string;
+            min_age?: string;
+            sort_order?: string;
+            is_active?: string;
+            name?: string;
+            description?: string;
+        };
         /** UpdateDeveloperProfileRequest */
         UpdateDeveloperProfileRequest: {
             studio_name?: string;
@@ -1311,6 +1493,15 @@ export interface components {
             release_status: components["schemas"]["GameReleaseStatus"];
             /** Format: date-time */
             release_date?: string | null;
+        };
+        /** UpdateIndicatorRequest */
+        UpdateIndicatorRequest: {
+            code?: string;
+            name?: string;
+            description?: string;
+            default_min_age_category_id?: number | null;
+            sort_order?: number;
+            is_active?: boolean;
         };
         /** UpdatePasswordRequest */
         UpdatePasswordRequest: {
@@ -1373,6 +1564,7 @@ export interface components {
                 verified_at: string | null;
             } | null;
             created_at: string | null;
+            deleted_at?: string | null;
         };
         /** VerifyDeveloperProfileRequest */
         VerifyDeveloperProfileRequest: {
@@ -1620,12 +1812,484 @@ export interface operations {
             };
         };
     };
+    "v1.admin.dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Admin governance dashboard retrieved successfully.";
+                        data: {
+                            user_counts: {
+                                total: number;
+                                active: number;
+                                suspended: number;
+                                archived: number;
+                            };
+                            developer_counts: {
+                                pending: number;
+                                verified: number;
+                                rejected: number;
+                            };
+                            submission_counts: {
+                                total_games: number;
+                                released_games: number;
+                                in_review: number;
+                                revision_required: number;
+                                approved: number;
+                                rejected: number;
+                            };
+                            settings_counts: {
+                                categories_count: number;
+                                active_indicators_count: number;
+                                total_indicators_count: number;
+                            };
+                            recent_audit_logs: (components["schemas"]["AdminAuditLogResource"] & Record<string, never>)[];
+                            unread_notifications_count: number;
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.admin.audit-logs.index": {
+        parameters: {
+            query?: {
+                search?: string | null;
+                actor_type?: "human" | "system" | null;
+                action?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                per_page?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `AdminAuditLogResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: (components["schemas"]["AdminAuditLogResource"] & Record<string, never>)[];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.admin.settings.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "IGRS classification settings retrieved successfully.";
+                        data: {
+                            categories: components["schemas"]["ClassificationCategoryResource"][];
+                            indicators: (components["schemas"]["ClassificationIndicatorResource"] & Record<string, never>)[];
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.admin.settings.categories.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The category ID */
+                category: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateCategorySettingRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["ClassificationCategoryResource"];
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description IGRS classification category not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.admin.settings.indicators.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreIndicatorRequest"];
+            };
+        };
+        responses: {
+            /** @description Classification indicator registered in IGRS master settings. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["ClassificationIndicatorResource"];
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.admin.settings.indicators.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The indicator ID */
+                indicator: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateIndicatorRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["ClassificationIndicatorResource"];
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Classification indicator not found (INDICATOR_NOT_FOUND). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Cannot deactivate the last active classification indicator (CANNOT_DEACTIVATE_LAST_INDICATOR). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.admin.users.index": {
         parameters: {
             query?: {
                 search?: string | null;
                 role?: string | null;
                 account_status?: "active" | "suspended" | null;
+                include_trashed?: boolean | null;
                 per_page?: number | null;
             };
             header?: never;
@@ -1695,6 +2359,18 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.admin.users.roles.update": {
@@ -1750,6 +2426,18 @@ export interface operations {
             };
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.admin.users.status.update": {
@@ -1805,6 +2493,187 @@ export interface operations {
             };
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.admin.users.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["UserResource"];
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Target user account not found or already archived (USER_NOT_FOUND). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Self-archive or archiving the last active verified Administrator is blocked. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        errors: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.admin.users.restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["UserResource"];
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Target user account not found or already archived (USER_NOT_FOUND). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Target user account is not archived (USER_NOT_ARCHIVED). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.submissions.ai-result.show": {
@@ -4464,7 +5333,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Game, submission, or scoped asset record not found. */
+            /** @description Notification record not found. */
             404: {
                 headers: {
                     [name: string]: unknown;

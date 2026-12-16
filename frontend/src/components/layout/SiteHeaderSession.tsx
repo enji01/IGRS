@@ -51,10 +51,10 @@ export async function SiteHeaderSession() {
           ) : null}
           {isAdmin ? (
             <Link
-              href="/admin/developers"
+              href="/admin"
               className="inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
             >
-              Verifikasi Studio
+              Panel Admin
             </Link>
           ) : null}
         </div>

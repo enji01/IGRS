@@ -43,9 +43,9 @@
 - [x] **E2-S4** `[P]` *(Depends: E2-S2)* **[Covers: FR-10, FR-12, RULE-09]** — Sistem Notifikasi *In-App* lintas peran (AI selesai, minta revisi, keputusan terbit, laporan masuk) dan halaman *Submission Tracker & AI Result* Developer (`/developer/submissions/[id]` + `/developer` + `/developer/games`) — *(Prasasti: `docs/epics/epic-02-notifications-tracker.md`)*.
   - [x] **E2-S4a** Backend `in_app_notifications`, Cross-Role Event Triggers, Developer Submission Tracker & Studio Dashboard API + OpenAPI Contract (Issue #25)
   - [x] **E2-S4b** Frontend Next.js In-App Notification Center, Developer Hub (`/developer`) & Submission Tracker (`/developer/submissions/[id]`) + BFF Layer (Issue #27)
-- [ ] **E2-S5** `[P]` *(Depends: E1-S2)* **[Covers: FR-03, FR-13, FR-18, RULE-02, RULE-05, RULE-11, RULE-12]** — Panel Admin Tata Kelola: *Admin Dashboard* (`/admin`), *User & Multi-Role Management* (`/admin/users`), *System Settings* IGRS (`/admin/settings`), *Immutable Audit Logs* (`/admin/audit-logs`), dan penegakan *Soft Delete* — *(Prasasti: `docs/epics/epic-02-admin-governance.md`)*.
+- [x] **E2-S5** `[P]` *(Depends: E1-S2)* **[Covers: FR-03, FR-13, FR-18, RULE-02, RULE-05, RULE-11, RULE-12]** — Panel Admin Tata Kelola: *Admin Dashboard* (`/admin`), *User & Multi-Role Management* (`/admin/users`), *System Settings* IGRS (`/admin/settings`), *Immutable Audit Logs* (`/admin/audit-logs`), dan penegakan *Soft Delete* — *(Prasasti: `docs/epics/epic-02-admin-governance.md`)*.
   - [x] **E2-S5a** Backend Admin Governance Dashboard, IGRS System Settings, Immutable Audit Logs Explorer, & User Soft-Delete API + OpenAPI Contract (Issue #29)
-  - [ ] **E2-S5b** Frontend Next.js Admin Panel (`/admin`, `/admin/users`, `/admin/settings`, `/admin/audit-logs`) + BFF Layer
+  - [x] **E2-S5b** Frontend Next.js Admin Panel (`/admin`, `/admin/users`, `/admin/settings`, `/admin/audit-logs`) + BFF Layer (Issue #31)
 - **🏁 Checkpoint Demo Epik 2:** Seluruh siklus klasifikasi internal berjalan *end-to-end*: pengajuan diproses AI secara asinkron (atau *fallback* `AI Unavailable`), Evaluator meninjau bukti di *split-screen workbench*, meminta revisi atau menerbitkan klasifikasi resmi IGRS lintas versi, dan seluruh aktivitas tercatat di audit log.
 
 ---

@@ -253,19 +253,19 @@ async function DashboardGate() {
             />
             <div className="space-y-1">
               <h2 className="text-base font-semibold text-ink">
-                Panel Administrator — Verifikasi Studio
+                Panel Administrator — Tata Kelola IGRS
               </h2>
               <p className="text-sm leading-relaxed text-ink-secondary">
-                Tinjau dan putuskan permohonan verifikasi studio developer yang
-                menunggu persetujuan.
+                Pantau ringkasan sistem, verifikasi studio developer, kelola peran
+                pengguna, pengaturan IGRS, dan log audit.
               </p>
             </div>
           </div>
           <Link
-            href="/admin/developers"
+            href="/admin"
             className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-brand-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
-            <span>Buka Antrean Verifikasi</span>
+            <span>Buka Panel Admin</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </section>

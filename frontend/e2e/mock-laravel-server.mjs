@@ -94,6 +94,19 @@ function createInitialState() {
         ],
         created_at: createdAt,
       },
+      {
+        id: 77,
+        full_name: "Arsip Test User",
+        username: "arsip_user",
+        email: "arsip@example.com",
+        password: "Password123",
+        profile_picture: null,
+        account_status: "active",
+        email_verified_at: createdAt,
+        roles: [{ id: 1, slug: "player", name: "Player" }],
+        created_at: createdAt,
+        deleted_at: createdAt,
+      },
     ],
     developerProfiles: [
       {
@@ -639,6 +652,42 @@ function createInitialState() {
         metadata: { submission_id: 504 },
         read_at: null,
         created_at: createdAt,
+      },
+    ],
+    nextAuditLogId: 900,
+    nextIndicatorId: 10,
+    auditLogs: [
+      {
+        id: 801,
+        actor_id: 99,
+        actor_type: "human",
+        actor_email: "admin@example.com",
+        actor_role: "admin",
+        actor: { id: 99, full_name: "Sari Admin", username: "sari_admin" },
+        action: "admin.category_updated",
+        auditable_type: "ClassificationCategory",
+        auditable_id: 4,
+        old_values: { description: "Deskripsi lama" },
+        new_values: { description: "Kekerasan fantasi ringan hingga sedang." },
+        ip_address: "127.0.0.1",
+        user_agent: "Mozilla/5.0",
+        created_at: "2026-12-14T11:30:00Z",
+      },
+      {
+        id: 802,
+        actor_id: 99,
+        actor_type: "human",
+        actor_email: "admin@example.com",
+        actor_role: "admin",
+        actor: { id: 99, full_name: "Sari Admin", username: "sari_admin" },
+        action: "admin.user_archived",
+        auditable_type: "User",
+        auditable_id: 77,
+        old_values: { deleted_at: null },
+        new_values: { deleted_at: createdAt },
+        ip_address: "127.0.0.1",
+        user_agent: "Mozilla/5.0",
+        created_at: "2026-12-14T12:00:00Z",
       },
     ],
     tokens: new Map(),
@@ -2288,7 +2337,7 @@ const server = http.createServer(async (req, res) => {
     if (!profile || profile.user_id !== user.id) {
       return sendJson(res, 403, { message: "Forbidden.", code: "SUBMISSION_ACCESS_FORBIDDEN" });
     }
-    return sendJson(res, 200, {
+  return sendJson(res, 200, {
       message: "Submission tracker retrieved successfully.",
       data: {
         submission: serializeSubmission(sub),
@@ -2306,6 +2355,246 @@ const server = http.createServer(async (req, res) => {
         ],
       },
     });
+  }
+
+  // --- Admin Governance (E2-S5b / Issue #31) ---
+  if (req.method === "GET" && pathname === "/api/v1/admin/dashboard") {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    if (!hasRole(user, "admin")) {
+      return sendJson(res, 403, { message: "Forbidden.", code: "ADMIN_ROLE_REQUIRED" });
+    }
+    const nonArchivedUsers = state.users.filter((u) => !u.deleted_at);
+    const archivedUsers = state.users.filter((u) => Boolean(u.deleted_at));
+    const unreadCount = state.notifications.filter((n) => n.user_id === user.id && !n.read_at).length;
+    return sendJson(res, 200, {
+      data: {
+        user_counts: {
+          total: nonArchivedUsers.length,
+          active: nonArchivedUsers.filter((u) => u.account_status === "active").length,
+          suspended: nonArchivedUsers.filter((u) => u.account_status === "suspended").length,
+          archived: archivedUsers.length,
+        },
+        developer_counts: {
+          pending: state.developerProfiles.filter((p) => !p.deleted_at && p.verification_status === "pending").length,
+          verified: state.developerProfiles.filter((p) => !p.deleted_at && p.verification_status === "verified").length,
+          rejected: state.developerProfiles.filter((p) => !p.deleted_at && p.verification_status === "rejected").length,
+        },
+        submission_counts: {
+          total_games: state.submissions.length,
+          released_games: state.submissions.filter((s) => (s.release_status ?? "unreleased") === "released").length,
+          in_review: state.submissions.filter((s) => ["submitted", "validation", "ai_analysis", "waiting_for_review", "ai_unavailable", "under_evaluation"].includes(s.status)).length,
+          revision_required: state.submissions.filter((s) => s.status === "revision_required").length,
+          approved: state.submissions.filter((s) => s.status === "approved").length,
+          rejected: state.submissions.filter((s) => s.status === "rejected").length,
+        },
+        settings_counts: {
+          categories_count: state.classificationCategories.length,
+          active_indicators_count: state.classificationIndicators.filter((i) => i.is_active).length,
+          total_indicators_count: state.classificationIndicators.length,
+        },
+        recent_audit_logs: state.auditLogs.slice(0, 10),
+        unread_notifications_count: unreadCount,
+      },
+    });
+  }
+
+  if (req.method === "GET" && pathname === "/api/v1/admin/audit-logs") {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    if (!hasRole(user, "admin")) {
+      return sendJson(res, 403, { message: "Forbidden.", code: "ADMIN_ROLE_REQUIRED" });
+    }
+    const action = reqUrl.searchParams.get("action") || "";
+    const actorType = reqUrl.searchParams.get("actor_type") || "";
+    const filtered = state.auditLogs.filter((l) => {
+      if (action && !l.action.includes(action)) return false;
+      if (actorType && l.actor_type !== actorType) return false;
+      return true;
+    });
+    return sendJson(res, 200, {
+      data: filtered,
+      meta: { current_page: 1, last_page: 1, per_page: 20, total: filtered.length },
+    });
+  }
+
+  if (req.method === "GET" && pathname === "/api/v1/admin/settings") {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    if (!hasRole(user, "admin")) {
+      return sendJson(res, 403, { message: "Forbidden.", code: "ADMIN_ROLE_REQUIRED" });
+    }
+    return sendJson(res, 200, {
+      data: {
+        categories: state.classificationCategories,
+        indicators: state.classificationIndicators,
+      },
+    });
+  }
+
+  const adminCatPatch = pathname.match(/^\/api\/v1\/admin\/settings\/categories\/(\d+)$/);
+  if (req.method === "PATCH" && adminCatPatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    if (!hasRole(user, "admin")) {
+      return sendJson(res, 403, { message: "Forbidden.", code: "ADMIN_ROLE_REQUIRED" });
+    }
+    const cat = state.classificationCategories.find((c) => c.id === Number(adminCatPatch[1]));
+    if (!cat) return sendJson(res, 404, { message: "Not found." });
+    const body = await readBody(req);
+    if (body.name !== undefined) cat.name = body.name;
+    if (body.description !== undefined) cat.description = body.description;
+    return sendJson(res, 200, { message: "Category updated.", data: cat });
+  }
+
+  if (req.method === "POST" && pathname === "/api/v1/admin/settings/indicators") {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    if (!hasRole(user, "admin")) {
+      return sendJson(res, 403, { message: "Forbidden.", code: "ADMIN_ROLE_REQUIRED" });
+    }
+    const body = await readBody(req);
+    if (state.classificationIndicators.some((i) => i.code === body.code)) {
+      return sendJson(res, 422, { message: "Validation failed.", errors: { code: ["Kode indikator sudah terdaftar."] } });
+    }
+    const minAgeCat = body.default_min_age_category_id
+      ? state.classificationCategories.find((c) => c.id === Number(body.default_min_age_category_id)) || null
+      : null;
+    const created = {
+      id: state.nextIndicatorId++,
+      code: body.code,
+      name: body.name,
+      description: body.description,
+      sort_order: state.classificationIndicators.length + 1,
+      is_active: body.is_active !== false,
+      default_min_age_category: minAgeCat,
+    };
+    state.classificationIndicators.push(created);
+    return sendJson(res, 201, { message: "Indicator created.", data: created });
+  }
+
+  const adminIndPatch = pathname.match(/^\/api\/v1\/admin\/settings\/indicators\/(\d+)$/);
+  if (req.method === "PATCH" && adminIndPatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    if (!hasRole(user, "admin")) {
+      return sendJson(res, 403, { message: "Forbidden.", code: "ADMIN_ROLE_REQUIRED" });
+    }
+    const ind = state.classificationIndicators.find((i) => i.id === Number(adminIndPatch[1]));
+    if (!ind) return sendJson(res, 404, { message: "Not found." });
+    const body = await readBody(req);
+    if (body.is_active === false) {
+      const otherActive = state.classificationIndicators.filter((i) => i.id !== ind.id && i.is_active).length;
+      if (otherActive === 0) {
+        return sendJson(res, 409, {
+          message: "At least one classification indicator must remain active.",
+          code: "CANNOT_DEACTIVATE_LAST_INDICATOR",
+        });
+      }
+    }
+    if (body.name !== undefined) ind.name = body.name;
+    if (body.description !== undefined) ind.description = body.description;
+    if (body.is_active !== undefined) ind.is_active = Boolean(body.is_active);
+    if (body.default_min_age_category_id !== undefined) {
+      ind.default_min_age_category = body.default_min_age_category_id
+        ? state.classificationCategories.find((c) => c.id === Number(body.default_min_age_category_id)) || null
+        : null;
+    }
+    return sendJson(res, 200, { message: "Indicator updated.", data: ind });
+  }
+
+  if (req.method === "GET" && pathname === "/api/v1/admin/users") {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    if (!hasRole(user, "admin")) {
+      return sendJson(res, 403, { message: "Forbidden.", code: "ADMIN_ROLE_REQUIRED" });
+    }
+    const includeTrashed = reqUrl.searchParams.get("include_trashed") === "true" || reqUrl.searchParams.get("include_trashed") === "1";
+    const search = (reqUrl.searchParams.get("search") || "").toLowerCase();
+    const roleFilter = reqUrl.searchParams.get("role") || "";
+    const statusFilter = reqUrl.searchParams.get("account_status") || "";
+    const filtered = state.users
+      .filter((u) => (includeTrashed ? true : !u.deleted_at))
+      .filter((u) => {
+        if (search && !`${u.full_name} ${u.email} ${u.username}`.toLowerCase().includes(search)) return false;
+        if (roleFilter && !u.roles.some((r) => r.slug === roleFilter)) return false;
+        if (statusFilter && u.account_status !== statusFilter) return false;
+        return true;
+      })
+      .map((u) => ({ ...sanitizeUser(u), deleted_at: u.deleted_at ?? null }));
+    return sendJson(res, 200, {
+      data: filtered,
+      meta: { current_page: 1, last_page: 1, per_page: 15, total: filtered.length },
+    });
+  }
+
+  const adminUserRoleMatch = pathname.match(/^\/api\/v1\/admin\/users\/(\d+)\/roles$/);
+  if (req.method === "PATCH" && adminUserRoleMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    if (!hasRole(user, "admin")) {
+      return sendJson(res, 403, { message: "Forbidden.", code: "ADMIN_ROLE_REQUIRED" });
+    }
+    const target = state.users.find((u) => u.id === Number(adminUserRoleMatch[1]) && !u.deleted_at);
+    if (!target) return sendJson(res, 404, { message: "Not found." });
+    if (target.id === user.id) {
+      return sendJson(res, 403, { message: "Cannot modify own roles.", code: "SELF_ROLE_MODIFICATION_FORBIDDEN" });
+    }
+    const body = await readBody(req);
+    const roleMap = {
+      player: { id: 1, slug: "player", name: "Player" },
+      developer: { id: 2, slug: "developer", name: "Developer" },
+      evaluator: { id: 3, slug: "evaluator", name: "Evaluator" },
+      admin: { id: 4, slug: "admin", name: "Administrator" },
+    };
+    target.roles = (body.role_slugs || []).map((s) => roleMap[s]).filter(Boolean);
+    return sendJson(res, 200, { message: "Roles updated.", data: { ...sanitizeUser(target), deleted_at: target.deleted_at ?? null } });
+  }
+
+  const adminUserStatusMatch = pathname.match(/^\/api\/v1\/admin\/users\/(\d+)\/status$/);
+  if (req.method === "PATCH" && adminUserStatusMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    if (!hasRole(user, "admin")) {
+      return sendJson(res, 403, { message: "Forbidden.", code: "ADMIN_ROLE_REQUIRED" });
+    }
+    const target = state.users.find((u) => u.id === Number(adminUserStatusMatch[1]) && !u.deleted_at);
+    if (!target) return sendJson(res, 404, { message: "Not found." });
+    if (target.id === user.id) {
+      return sendJson(res, 403, { message: "Cannot modify own status.", code: "SELF_STATUS_MODIFICATION_FORBIDDEN" });
+    }
+    const body = await readBody(req);
+    target.account_status = body.account_status;
+    return sendJson(res, 200, { message: "Status updated.", data: { ...sanitizeUser(target), deleted_at: target.deleted_at ?? null } });
+  }
+
+  const adminUserDeleteMatch = pathname.match(/^\/api\/v1\/admin\/users\/(\d+)$/);
+  if (req.method === "DELETE" && adminUserDeleteMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    if (!hasRole(user, "admin")) {
+      return sendJson(res, 403, { message: "Forbidden.", code: "ADMIN_ROLE_REQUIRED" });
+    }
+    const target = state.users.find((u) => u.id === Number(adminUserDeleteMatch[1]) && !u.deleted_at);
+    if (!target) return sendJson(res, 404, { message: "Not found." });
+    if (target.id === user.id) {
+      return sendJson(res, 403, { message: "Cannot archive own account.", code: "SELF_DELETION_FORBIDDEN" });
+    }
+    target.deleted_at = new Date().toISOString();
+    return sendJson(res, 200, { message: "User archived.", data: { ...sanitizeUser(target), deleted_at: target.deleted_at } });
+  }
+
+  const adminUserRestoreMatch = pathname.match(/^\/api\/v1\/admin\/users\/(\d+)\/restore$/);
+  if (req.method === "POST" && adminUserRestoreMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    if (!hasRole(user, "admin")) {
+      return sendJson(res, 403, { message: "Forbidden.", code: "ADMIN_ROLE_REQUIRED" });
+    }
+    const target = state.users.find((u) => u.id === Number(adminUserRestoreMatch[1]) && Boolean(u.deleted_at));
+    if (!target) return sendJson(res, 404, { message: "Not found." });
+    target.deleted_at = null;
+    return sendJson(res, 200, { message: "User restored.", data: { ...sanitizeUser(target), deleted_at: null } });
   }
 
   return sendJson(res, 404, { message: "Not Found." });
