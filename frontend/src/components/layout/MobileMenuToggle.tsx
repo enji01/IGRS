@@ -125,11 +125,11 @@ export function MobileMenuToggle({
                 ) : null}
                 {isAdmin ? (
                   <Link
-                    href="/admin/developers"
+                    href="/admin"
                     onClick={() => setOpenedPath(null)}
                     className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                   >
-                    Verifikasi Studio
+                    Panel Admin
                   </Link>
                 ) : null}
                 <Link
