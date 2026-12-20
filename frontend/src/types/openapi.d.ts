@@ -378,6 +378,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/games/{slug}/community-rating/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Check RULE-06 eligibility and retrieve the authenticated player's existing rating for a released game */
+        get: operations["v1.games.community-rating.me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/games/{slug}/community-rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Create, update, or restore the authenticated player's single 5-aspect rating & optional review (RULE-06) */
+        put: operations["v1.games.community-rating.upsert"];
+        post?: never;
+        /** Soft-delete the authenticated player's own rating & review with immutable audit logging (RULE-11) */
+        delete: operations["v1.games.community-rating.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/developer/dashboard": {
         parameters: {
             query?: never;
@@ -932,6 +967,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/games/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve full public game detail separating Official IGRS Classification from Community Rating summary (RULE-01, RULE-03) */
+        get: operations["v1.public.games.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/games/{slug}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List paginated community ratings & reviews for a publicly released game */
+        get: operations["v1.public.games.reviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/rating-guide": {
         parameters: {
             query?: never;
@@ -1071,6 +1140,27 @@ export interface components {
                 name: string;
                 min_age: number;
             } | null;
+        };
+        /** CommunityRatingResource */
+        CommunityRatingResource: {
+            id: number;
+            game_id: number;
+            gameplay_rating: number;
+            visuals_rating: number;
+            audio_rating: number;
+            story_rating: number;
+            value_rating: number;
+            overall_rating: number;
+            review_title: string | null;
+            review_body: string | null;
+            reviewer: {
+                id: number;
+                full_name: string;
+                username: string;
+                profile_picture: string | null;
+            };
+            created_at: string | null;
+            updated_at: string | null;
         };
         /** ContentDeclarationResource */
         ContentDeclarationResource: {
@@ -1396,6 +1486,79 @@ export interface components {
             cover_asset_id: number | null;
             cover_url: string | null;
         };
+        /** PublicGameDetailResource */
+        PublicGameDetailResource: {
+            id: number;
+            title: string;
+            slug: string;
+            description: string;
+            publisher_name: string | null;
+            game_mode: string;
+            primary_language: string;
+            /** @enum {string} */
+            release_status: "unreleased" | "released";
+            release_date: string | null;
+            studio: {
+                id: number;
+                studio_name: string;
+                country: string;
+            };
+            official_age_category?: components["schemas"]["ClassificationCategoryResource"] | null;
+            published_version: {
+                id: number | string;
+                version_number: string;
+                update_type: string | ("initial_release" | "minor_patch" | "content_update");
+                changelog: string | null;
+                published_at: string | null;
+            } | null;
+            version_history: {
+                id: number;
+                version_number: string;
+                /** @enum {string} */
+                update_type: "initial_release" | "minor_patch" | "content_update";
+                changelog: string | null;
+                is_published_version: boolean;
+                published_at: string | null;
+            }[];
+            genres: components["schemas"]["GenreResource"][] | string[];
+            platforms: components["schemas"]["PlatformResource"][] | string[];
+            cover_asset_id: number | string | null;
+            cover_url: string | null;
+            screenshots: {
+                id: number;
+                original_filename: string;
+                sort_order: number;
+                image_url: string;
+            }[];
+            official_content_indicators: {
+                indicator: {
+                    id: number;
+                    code: string;
+                    name: string;
+                    description: string;
+                };
+                /** @enum {string} */
+                severity: "none" | "mild" | "moderate" | "strong";
+            }[];
+            community_rating_summary: {
+                total_ratings: number;
+                overall_average: number | null;
+                aspects: {
+                    gameplay: number | null;
+                    visuals: number | null;
+                    audio: number | null;
+                    story: number | null;
+                    value: number | null;
+                };
+                distribution: {
+                    1: number;
+                    2: number;
+                    3: number;
+                    4: number;
+                    5: number;
+                };
+            };
+        };
         /** RatingDecisionResource */
         RatingDecisionResource: {
             id: number;
@@ -1612,6 +1775,16 @@ export interface components {
              * @description Maximum file size: 51200 kilobytes.
              */
             file: string;
+        };
+        /** UpsertCommunityRatingRequest */
+        UpsertCommunityRatingRequest: {
+            gameplay_rating: number;
+            visuals_rating: number;
+            audio_rating: number;
+            story_rating: number;
+            value_rating: number;
+            review_title?: string | null;
+            review_body?: string | null;
         };
         /** UpsertContentDeclarationRequest */
         UpsertContentDeclarationRequest: {
@@ -3096,6 +3269,271 @@ export interface operations {
                     "application/json": {
                         message: string;
                         code?: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.games.community-rating.me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: {
+                            can_rate: boolean;
+                            conflict_code: string | null;
+                            conflict_reason: string | null;
+                            rating: components["schemas"]["CommunityRatingResource"] | null;
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Public released game not found (PUBLIC_GAME_NOT_FOUND). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.games.community-rating.upsert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertCommunityRatingRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: {
+                            rating: components["schemas"]["CommunityRatingResource"];
+                            summary: {
+                                total_ratings: number;
+                                overall_average: number | null;
+                                aspects: {
+                                    gameplay: number | null;
+                                    visuals: number | null;
+                                    audio: number | null;
+                                    story: number | null;
+                                    value: number | null;
+                                };
+                                distribution: {
+                                    1: number;
+                                    2: number;
+                                    3: number;
+                                    4: number;
+                                    5: number;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to RULE-06 COI guard (COI_SELF_RATING_FORBIDDEN / COI_EVALUATOR_CONFLICT_FORBIDDEN) or missing Player role (PLAYER_ROLE_REQUIRED). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Public released game not found (PUBLIC_GAME_NOT_FOUND). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.games.community-rating.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: {
+                            summary: {
+                                total_ratings: number;
+                                overall_average: number | null;
+                                aspects: {
+                                    gameplay: number | null;
+                                    visuals: number | null;
+                                    audio: number | null;
+                                    story: number | null;
+                                    value: number | null;
+                                };
+                                distribution: {
+                                    1: number;
+                                    2: number;
+                                    3: number;
+                                    4: number;
+                                    5: number;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to RULE-06 COI guard (COI_SELF_RATING_FORBIDDEN / COI_EVALUATOR_CONFLICT_FORBIDDEN) or missing Player role (PLAYER_ROLE_REQUIRED). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Public game not found (PUBLIC_GAME_NOT_FOUND) or active user rating missing (COMMUNITY_RATING_NOT_FOUND). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
                     };
                 };
             };
@@ -5764,6 +6202,134 @@ export interface operations {
                             genres: components["schemas"]["GenreResource"][];
                             platforms: components["schemas"]["PlatformResource"][];
                         };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.public.games.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Public game detail retrieved successfully.";
+                        data: components["schemas"]["PublicGameDetailResource"];
+                    };
+                };
+            };
+            /** @description Public released game not found (PUBLIC_GAME_NOT_FOUND). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.public.games.reviews": {
+        parameters: {
+            query?: {
+                sort?: "latest" | "highest" | "lowest" | null;
+                has_review?: boolean | null;
+                page?: number | null;
+                per_page?: number | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `CommunityRatingResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CommunityRatingResource"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                    };
+                };
+            };
+            /** @description Public released game not found (PUBLIC_GAME_NOT_FOUND). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
                     };
                 };
             };

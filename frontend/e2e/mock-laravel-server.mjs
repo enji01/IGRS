@@ -727,11 +727,75 @@ function createInitialState() {
             stream_url: `http://127.0.0.1:${PORT}/api/v1/assets/926`,
             bytes: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=", "base64"),
           },
+          {
+            id: 927,
+            submission_id: 507,
+            asset_type: "screenshot",
+            visibility: "private",
+            original_filename: "arena-shot-1.png",
+            mime_type: "image/png",
+            file_size_bytes: 67,
+            sort_order: 1,
+            stream_url: `http://127.0.0.1:${PORT}/api/v1/assets/927`,
+            bytes: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=", "base64"),
+          },
+          {
+            id: 928,
+            submission_id: 507,
+            asset_type: "screenshot",
+            visibility: "private",
+            original_filename: "arena-shot-2.png",
+            mime_type: "image/png",
+            file_size_bytes: 67,
+            sort_order: 2,
+            stream_url: `http://127.0.0.1:${PORT}/api/v1/assets/928`,
+            bytes: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=", "base64"),
+          },
         ],
         content_declaration: null,
         ai_result: null,
-        evaluation: null,
+        evaluation: {
+          evaluator_id: 60,
+          details: [
+            {
+              is_present: true,
+              severity: "strong",
+              indicator: {
+                id: 1,
+                code: "VIOLENCE",
+                name: "Kekerasan",
+                description: "Adegan pertarungan intens dengan efek luka.",
+                sort_order: 1,
+              },
+            },
+          ],
+        },
         decisions: [],
+      },
+    ],
+    nextCommunityRatingId: 100,
+    communityRatings: [
+      {
+        id: 1,
+        game_id: 507,
+        user_id: 2,
+        gameplay_rating: 4,
+        visuals_rating: 4,
+        audio_rating: 4,
+        story_rating: 4,
+        value_rating: 4,
+        overall_rating: 4,
+        review_title: "Kompetitif dan Rapi",
+        review_body: "Arena lautnya seru dimainkan bersama teman.",
+        reviewer: {
+          id: 2,
+          full_name: "Pemain Veteran",
+          username: "veteran_id",
+          profile_picture: null,
+        },
+        deleted_at: null,
+        created_at: createdAt,
+        updated_at: createdAt,
       },
     ],
     nextSubmissionId: 600,
@@ -2835,6 +2899,267 @@ const server = http.createServer(async (req, res) => {
       }
     }
     return sendJson(res, 404, { message: "Public asset not found.", code: "PUBLIC_ASSET_NOT_FOUND" });
+  }
+
+  const findVisibleGameSubmission = (slug) => {
+    const sub = state.submissions.find(
+      (s) =>
+        s.slug === slug &&
+        s.release_status === "released" &&
+        Boolean(s.official_age_category) &&
+        Boolean(s.is_published_version) &&
+        s.status === "approved",
+    );
+    if (!sub) return null;
+    const studio = state.developerProfiles.find((p) => p.id === sub.developer_profile_id && !p.deleted_at);
+    if (!studio || studio.verification_status !== "verified") return null;
+    return { sub, studio };
+  };
+
+  const buildRatingSummary = (gameId) => {
+    const rows = state.communityRatings.filter((r) => r.game_id === gameId && !r.deleted_at);
+    const total = rows.length;
+    if (total === 0) {
+      return {
+        total_ratings: 0,
+        overall_average: null,
+        aspects: { gameplay: null, visuals: null, audio: null, story: null, value: null },
+        distribution: { "5": 0, "4": 0, "3": 0, "2": 0, "1": 0 },
+      };
+    }
+    const avg = (k) => Number((rows.reduce((a, r) => a + r[k], 0) / total).toFixed(2));
+    const dist = { "5": 0, "4": 0, "3": 0, "2": 0, "1": 0 };
+    for (const r of rows) {
+      const star = String(Math.min(5, Math.max(1, Math.round(r.overall_rating))));
+      dist[star] += 1;
+    }
+    return {
+      total_ratings: total,
+      overall_average: avg("overall_rating"),
+      aspects: {
+        gameplay: avg("gameplay_rating"),
+        visuals: avg("visuals_rating"),
+        audio: avg("audio_rating"),
+        story: avg("story_rating"),
+        value: avg("value_rating"),
+      },
+      distribution: dist,
+    };
+  };
+
+  const evaluateCoiConflict = (sub, studio, user) => {
+    if (!hasRole(user, "player")) {
+      return { code: "PLAYER_ROLE_REQUIRED", message: "Only accounts with the Player role may submit community ratings." };
+    }
+    if (studio.user_id === user.id || sub.submitted_by === user.id) {
+      return { code: "COI_SELF_RATING_FORBIDDEN", message: "Developers cannot rate or review their own studio games (RULE-06)." };
+    }
+    if (sub.evaluation?.evaluator_id === user.id) {
+      return { code: "COI_EVALUATOR_CONFLICT_FORBIDDEN", message: "Evaluators cannot submit community ratings on games they evaluated (RULE-06)." };
+    }
+    return null;
+  };
+
+  const publicDetailMatch = pathname.match(/^\/api\/v1\/public\/games\/([^/]+)$/);
+  if (req.method === "GET" && publicDetailMatch) {
+    const slug = decodeURIComponent(publicDetailMatch[1]);
+    const found = findVisibleGameSubmission(slug);
+    if (!found) {
+      return sendJson(res, 404, { message: "Public game not found.", code: "PUBLIC_GAME_NOT_FOUND" });
+    }
+    const { sub, studio } = found;
+    const cover = (sub.assets || []).find((a) => a.asset_type === "cover") || null;
+    const screenshots = (sub.assets || [])
+      .filter((a) => a.asset_type === "screenshot")
+      .map((a) => ({
+        id: a.id,
+        original_filename: a.original_filename,
+        sort_order: a.sort_order,
+        image_url: `http://127.0.0.1:${PORT}/api/v1/public/assets/${a.id}`,
+      }));
+
+    return sendJson(res, 200, {
+      message: "Public game detail retrieved successfully.",
+      data: {
+        id: sub.game_id,
+        title: sub.title,
+        slug: sub.slug,
+        description: sub.description,
+        publisher_name: sub.publisher_name ?? null,
+        game_mode: sub.game_mode,
+        primary_language: sub.primary_language,
+        release_status: sub.release_status,
+        release_date: sub.release_date ?? null,
+        studio: { id: studio.id, studio_name: studio.studio_name, country: studio.country },
+        official_age_category: sub.official_age_category,
+        published_version: {
+          id: sub.version_id ?? sub.game_id,
+          version_number: sub.version_number,
+          update_type: sub.update_type ?? "initial_release",
+          changelog: sub.changelog ?? null,
+          published_at: sub.published_at ?? null,
+        },
+        version_history: [
+          {
+            id: sub.version_id ?? sub.game_id,
+            version_number: sub.version_number,
+            update_type: sub.update_type ?? "initial_release",
+            changelog: sub.changelog ?? null,
+            is_published_version: true,
+            published_at: sub.published_at ?? null,
+          },
+        ],
+        genres: state.genres.filter((g) => sub.genre_ids.includes(g.id)),
+        platforms: state.platforms.filter((p) => sub.platform_ids.includes(p.id)),
+        cover_asset_id: cover ? cover.id : null,
+        cover_url: cover ? `http://127.0.0.1:${PORT}/api/v1/public/assets/${cover.id}` : null,
+        screenshots,
+        official_content_indicators: (sub.evaluation?.details || []).filter((d) => d.is_present).map((d) => ({
+          indicator: d.indicator,
+          severity: d.severity,
+        })),
+        community_rating_summary: buildRatingSummary(sub.game_id),
+      },
+    });
+  }
+
+  const publicReviewsMatch = pathname.match(/^\/api\/v1\/public\/games\/([^/]+)\/reviews$/);
+  if (req.method === "GET" && publicReviewsMatch) {
+    const slug = decodeURIComponent(publicReviewsMatch[1]);
+    const found = findVisibleGameSubmission(slug);
+    if (!found) {
+      return sendJson(res, 404, { message: "Public game not found.", code: "PUBLIC_GAME_NOT_FOUND" });
+    }
+    let rows = state.communityRatings.filter((r) => r.game_id === found.sub.game_id && !r.deleted_at);
+    if (reqUrl.searchParams.get("has_review") === "1" || reqUrl.searchParams.get("has_review") === "true") {
+      rows = rows.filter((r) => Boolean(r.review_body));
+    }
+    const sort = reqUrl.searchParams.get("sort") || "latest";
+    rows = [...rows].sort((a, b) => {
+      if (sort === "highest") return b.overall_rating - a.overall_rating || b.id - a.id;
+      if (sort === "lowest") return a.overall_rating - b.overall_rating || b.id - a.id;
+      return b.id - a.id;
+    });
+    return sendJson(res, 200, {
+      data: rows,
+      links: { first: null, last: null, prev: null, next: null },
+      meta: { current_page: 1, last_page: 1, per_page: 10, total: rows.length },
+    });
+  }
+
+  const meRatingMatch = pathname.match(/^\/api\/v1\/games\/([^/]+)\/community-rating\/me$/);
+  if (req.method === "GET" && meRatingMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    const slug = decodeURIComponent(meRatingMatch[1]);
+    const found = findVisibleGameSubmission(slug);
+    if (!found) {
+      return sendJson(res, 404, { message: "Public game not found.", code: "PUBLIC_GAME_NOT_FOUND" });
+    }
+    const conflict = evaluateCoiConflict(found.sub, found.studio, user);
+    const activeRating = state.communityRatings.find(
+      (r) => r.game_id === found.sub.game_id && r.user_id === user.id && !r.deleted_at,
+    ) || null;
+    return sendJson(res, 200, {
+      message: "Community rating eligibility retrieved successfully.",
+      data: {
+        can_rate: conflict === null,
+        conflict_code: conflict ? conflict.code : null,
+        conflict_reason: conflict ? conflict.message : null,
+        rating: activeRating,
+      },
+    });
+  }
+
+  const mutateRatingMatch = pathname.match(/^\/api\/v1\/games\/([^/]+)\/community-rating$/);
+  if (req.method === "PUT" && mutateRatingMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    const slug = decodeURIComponent(mutateRatingMatch[1]);
+    const found = findVisibleGameSubmission(slug);
+    if (!found) {
+      return sendJson(res, 404, { message: "Public game not found.", code: "PUBLIC_GAME_NOT_FOUND" });
+    }
+    const conflict = evaluateCoiConflict(found.sub, found.studio, user);
+    if (conflict) {
+      return sendJson(res, 403, { message: conflict.message, code: conflict.code });
+    }
+    const body = await readBody(req);
+    const g = Number(body.gameplay_rating);
+    const v = Number(body.visuals_rating);
+    const a = Number(body.audio_rating);
+    const s = Number(body.story_rating);
+    const val = Number(body.value_rating);
+    const overall = Number(((g + v + a + s + val) / 5).toFixed(2));
+    const nowIso = new Date().toISOString();
+    let existing = state.communityRatings.find(
+      (r) => r.game_id === found.sub.game_id && r.user_id === user.id,
+    );
+    if (existing) {
+      existing.gameplay_rating = g;
+      existing.visuals_rating = v;
+      existing.audio_rating = a;
+      existing.story_rating = s;
+      existing.value_rating = val;
+      existing.overall_rating = overall;
+      existing.review_title = body.review_title ?? null;
+      existing.review_body = body.review_body ?? null;
+      existing.deleted_at = null;
+      existing.updated_at = nowIso;
+    } else {
+      existing = {
+        id: state.nextCommunityRatingId++,
+        game_id: found.sub.game_id,
+        user_id: user.id,
+        gameplay_rating: g,
+        visuals_rating: v,
+        audio_rating: a,
+        story_rating: s,
+        value_rating: val,
+        overall_rating: overall,
+        review_title: body.review_title ?? null,
+        review_body: body.review_body ?? null,
+        reviewer: {
+          id: user.id,
+          full_name: user.full_name,
+          username: user.username,
+          profile_picture: user.profile_picture,
+        },
+        deleted_at: null,
+        created_at: nowIso,
+        updated_at: nowIso,
+      };
+      state.communityRatings.push(existing);
+    }
+    return sendJson(res, 200, {
+      message: "Community rating saved successfully.",
+      data: { rating: existing, summary: buildRatingSummary(found.sub.game_id) },
+    });
+  }
+
+  if (req.method === "DELETE" && mutateRatingMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    const slug = decodeURIComponent(mutateRatingMatch[1]);
+    const found = findVisibleGameSubmission(slug);
+    if (!found) {
+      return sendJson(res, 404, { message: "Public game not found.", code: "PUBLIC_GAME_NOT_FOUND" });
+    }
+    const conflict = evaluateCoiConflict(found.sub, found.studio, user);
+    if (conflict) {
+      return sendJson(res, 403, { message: conflict.message, code: conflict.code });
+    }
+    const existing = state.communityRatings.find(
+      (r) => r.game_id === found.sub.game_id && r.user_id === user.id && !r.deleted_at,
+    );
+    if (!existing) {
+      return sendJson(res, 404, { message: "Community rating not found.", code: "COMMUNITY_RATING_NOT_FOUND" });
+    }
+    existing.deleted_at = new Date().toISOString();
+    return sendJson(res, 200, {
+      message: "Community rating removed successfully.",
+      data: { summary: buildRatingSummary(found.sub.game_id) },
+    });
   }
 
   return sendJson(res, 404, { message: "Not Found." });
