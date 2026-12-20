@@ -62,4 +62,9 @@ class Game extends Model
     {
         return $this->hasMany(GameVersion::class);
     }
+
+    public function communityRatings(): HasMany
+    {
+        return $this->hasMany(CommunityRating::class);
+    }
 }

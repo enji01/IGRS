@@ -249,6 +249,64 @@ class PublicCatalogService
     }
 
     /**
+     * Resolve a single public released and classified game by slug without exposing unreleased or pending version data (RULE-03).
+     */
+    public function findVisiblePublicGameBySlugOrFail(string $slug): Game
+    {
+        $game = $this->applyPublicVisibilityScope(Game::query())
+            ->where('games.slug', $slug)
+            ->with([
+                'officialAgeCategory:id,code,name,min_age,description,sort_order',
+                'developerProfile:id,user_id,studio_name,country',
+                'genres:id,slug,name',
+                'platforms:id,slug,name',
+                'versions' => function ($versionQuery): void {
+                    $versionQuery
+                        ->whereHas('submissions', function (Builder $subQuery): void {
+                            $subQuery->where('status', SubmissionStatus::Approved);
+                        })
+                        ->orderByDesc('is_published_version')
+                        ->orderByDesc('published_at')
+                        ->orderByDesc('id')
+                        ->with([
+                            'submissions' => function ($submissionQuery): void {
+                                $submissionQuery
+                                    ->where('status', SubmissionStatus::Approved)
+                                    ->orderByDesc('id')
+                                    ->with([
+                                        'assets' => function ($assetQuery): void {
+                                            $assetQuery
+                                                ->whereIn('asset_type', [
+                                                    AssetType::Cover->value,
+                                                    AssetType::Screenshot->value,
+                                                ])
+                                                ->where('mime_type', 'like', 'image/%')
+                                                ->orderBy('sort_order')
+                                                ->orderBy('id');
+                                        },
+                                        'evaluation.details' => function ($detailQuery): void {
+                                            $detailQuery
+                                                ->where('is_present', true)
+                                                ->with('indicator:id,code,name,description,sort_order');
+                                        },
+                                    ]);
+                            },
+                        ]);
+                },
+            ])
+            ->first();
+
+        if (! $game instanceof Game) {
+            throw new HttpResponseException(response()->json([
+                'message' => 'Public game not found.',
+                'code' => 'PUBLIC_GAME_NOT_FOUND',
+            ], Response::HTTP_NOT_FOUND));
+        }
+
+        return $game;
+    }
+
+    /**
      * Resolve a public released game cover/screenshot asset using an identical anti-oracle 404 for any non-public record.
      */
     public function resolvePublicAssetOrFail(int $assetId): GameAsset

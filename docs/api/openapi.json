@@ -3023,6 +3023,635 @@
                 ]
             }
         },
+        "/v1/games/{slug}/community-rating/me": {
+            "get": {
+                "operationId": "v1.games.community-rating.me",
+                "summary": "Check RULE-06 eligibility and retrieve the authenticated player's existing rating for a released game",
+                "tags": [
+                    "Community Ratings & Reviews",
+                    "CommunityRating"
+                ],
+                "parameters": [
+                    {
+                        "name": "slug",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "can_rate": {
+                                                    "type": "boolean"
+                                                },
+                                                "conflict_code": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "conflict_reason": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "rating": {
+                                                    "anyOf": [
+                                                        {
+                                                            "$ref": "#/components/schemas/CommunityRatingResource"
+                                                        },
+                                                        {
+                                                            "type": "null"
+                                                        }
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "can_rate",
+                                                "conflict_code",
+                                                "conflict_reason",
+                                                "rating"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Public released game not found (PUBLIC_GAME_NOT_FOUND).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated or revoked Sanctum Bearer token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden due to suspended account, unverified email, or insufficient role permissions.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/games/{slug}/community-rating": {
+            "put": {
+                "operationId": "v1.games.community-rating.upsert",
+                "summary": "Create, update, or restore the authenticated player's single 5-aspect rating & optional review (RULE-06)",
+                "tags": [
+                    "Community Ratings & Reviews",
+                    "CommunityRating"
+                ],
+                "parameters": [
+                    {
+                        "name": "slug",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpsertCommunityRatingRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "rating": {
+                                                    "$ref": "#/components/schemas/CommunityRatingResource"
+                                                },
+                                                "summary": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "total_ratings": {
+                                                            "type": "integer"
+                                                        },
+                                                        "overall_average": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "aspects": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "gameplay": {
+                                                                    "type": [
+                                                                        "number",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "visuals": {
+                                                                    "type": [
+                                                                        "number",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "audio": {
+                                                                    "type": [
+                                                                        "number",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "story": {
+                                                                    "type": [
+                                                                        "number",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "value": {
+                                                                    "type": [
+                                                                        "number",
+                                                                        "null"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "gameplay",
+                                                                "visuals",
+                                                                "audio",
+                                                                "story",
+                                                                "value"
+                                                            ]
+                                                        },
+                                                        "distribution": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "5": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "4": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "3": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "2": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "1": {
+                                                                    "type": "integer"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "5",
+                                                                "4",
+                                                                "3",
+                                                                "2",
+                                                                "1"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "total_ratings",
+                                                        "overall_average",
+                                                        "aspects",
+                                                        "distribution"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "rating",
+                                                "summary"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "description": "Public released game not found (PUBLIC_GAME_NOT_FOUND).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated or revoked Sanctum Bearer token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden due to RULE-06 COI guard (COI_SELF_RATING_FORBIDDEN / COI_EVALUATOR_CONFLICT_FORBIDDEN) or missing Player role (PLAYER_ROLE_REQUIRED).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "operationId": "v1.games.community-rating.destroy",
+                "summary": "Soft-delete the authenticated player's own rating & review with immutable audit logging (RULE-11)",
+                "tags": [
+                    "Community Ratings & Reviews",
+                    "CommunityRating"
+                ],
+                "parameters": [
+                    {
+                        "name": "slug",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "summary": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "total_ratings": {
+                                                            "type": "integer"
+                                                        },
+                                                        "overall_average": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "aspects": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "gameplay": {
+                                                                    "type": [
+                                                                        "number",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "visuals": {
+                                                                    "type": [
+                                                                        "number",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "audio": {
+                                                                    "type": [
+                                                                        "number",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "story": {
+                                                                    "type": [
+                                                                        "number",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "value": {
+                                                                    "type": [
+                                                                        "number",
+                                                                        "null"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "gameplay",
+                                                                "visuals",
+                                                                "audio",
+                                                                "story",
+                                                                "value"
+                                                            ]
+                                                        },
+                                                        "distribution": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "5": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "4": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "3": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "2": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "1": {
+                                                                    "type": "integer"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "5",
+                                                                "4",
+                                                                "3",
+                                                                "2",
+                                                                "1"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "total_ratings",
+                                                        "overall_average",
+                                                        "aspects",
+                                                        "distribution"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "summary"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Public game not found (PUBLIC_GAME_NOT_FOUND) or active user rating missing (COMMUNITY_RATING_NOT_FOUND).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated or revoked Sanctum Bearer token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden due to RULE-06 COI guard (COI_SELF_RATING_FORBIDDEN / COI_EVALUATOR_CONFLICT_FORBIDDEN) or missing Player role (PLAYER_ROLE_REQUIRED).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
+            }
+        },
         "/v1/developer/dashboard": {
             "get": {
                 "operationId": "v1.developer.dashboard",
@@ -8598,6 +9227,344 @@
                 }
             }
         },
+        "/v1/public/games/{slug}": {
+            "get": {
+                "operationId": "v1.public.games.show",
+                "summary": "Retrieve full public game detail separating Official IGRS Classification from Community Rating summary (RULE-01, RULE-03)",
+                "tags": [
+                    "Public Showcase & Catalog",
+                    "PublicCatalog"
+                ],
+                "parameters": [
+                    {
+                        "name": "slug",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Public game detail retrieved successfully."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/PublicGameDetailResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Public released game not found (PUBLIC_GAME_NOT_FOUND).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/public/games/{slug}/reviews": {
+            "get": {
+                "operationId": "v1.public.games.reviews",
+                "summary": "List paginated community ratings & reviews for a publicly released game",
+                "tags": [
+                    "Public Showcase & Catalog",
+                    "PublicCatalog"
+                ],
+                "parameters": [
+                    {
+                        "name": "slug",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "latest",
+                                "highest",
+                                "lowest",
+                                null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "has_review",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 20
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated set of `CommunityRatingResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/CommunityRatingResource"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object",
+                                            "properties": {
+                                                "first": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "first",
+                                                "last",
+                                                "prev",
+                                                "next"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer",
+                                                    "minimum": 1
+                                                },
+                                                "from": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 1
+                                                },
+                                                "last_page": {
+                                                    "type": "integer",
+                                                    "minimum": 1
+                                                },
+                                                "links": {
+                                                    "type": "array",
+                                                    "description": "Generated paginator links.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "label": {
+                                                                "type": "string"
+                                                            },
+                                                            "active": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "url",
+                                                            "label",
+                                                            "active"
+                                                        ]
+                                                    }
+                                                },
+                                                "path": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Base path for paginator generated URLs."
+                                                },
+                                                "per_page": {
+                                                    "type": "integer",
+                                                    "description": "Number of items shown per page.",
+                                                    "minimum": 0
+                                                },
+                                                "to": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Number of the last item in the slice.",
+                                                    "minimum": 1
+                                                },
+                                                "total": {
+                                                    "type": "integer",
+                                                    "description": "Total number of items being paginated.",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "from",
+                                                "last_page",
+                                                "links",
+                                                "path",
+                                                "per_page",
+                                                "to",
+                                                "total"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "links",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "description": "Public released game not found (PUBLIC_GAME_NOT_FOUND).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/public/rating-guide": {
             "get": {
                 "operationId": "v1.public.rating-guide",
@@ -9261,6 +10228,101 @@
                     "is_active"
                 ],
                 "title": "ClassificationIndicatorResource"
+            },
+            "CommunityRatingResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "game_id": {
+                        "type": "integer"
+                    },
+                    "gameplay_rating": {
+                        "type": "integer"
+                    },
+                    "visuals_rating": {
+                        "type": "integer"
+                    },
+                    "audio_rating": {
+                        "type": "integer"
+                    },
+                    "story_rating": {
+                        "type": "integer"
+                    },
+                    "value_rating": {
+                        "type": "integer"
+                    },
+                    "overall_rating": {
+                        "type": "number"
+                    },
+                    "review_title": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "review_body": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "reviewer": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "full_name": {
+                                "type": "string"
+                            },
+                            "username": {
+                                "type": "string"
+                            },
+                            "profile_picture": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "full_name",
+                            "username",
+                            "profile_picture"
+                        ]
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "game_id",
+                    "gameplay_rating",
+                    "visuals_rating",
+                    "audio_rating",
+                    "story_rating",
+                    "value_rating",
+                    "overall_rating",
+                    "review_title",
+                    "review_body",
+                    "reviewer",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "CommunityRatingResource"
             },
             "ContentDeclarationResource": {
                 "type": "object",
@@ -10800,6 +11862,403 @@
                 ],
                 "title": "PublicGameCardResource"
             },
+            "PublicGameDetailResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "slug": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "publisher_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "game_mode": {
+                        "type": "string"
+                    },
+                    "primary_language": {
+                        "type": "string"
+                    },
+                    "release_status": {
+                        "type": "string",
+                        "enum": [
+                            "unreleased",
+                            "released"
+                        ]
+                    },
+                    "release_date": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "studio": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "studio_name": {
+                                "type": "string"
+                            },
+                            "country": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "studio_name",
+                            "country"
+                        ]
+                    },
+                    "official_age_category": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ClassificationCategoryResource"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "published_version": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": [
+                                    "integer",
+                                    "string"
+                                ]
+                            },
+                            "version_number": {
+                                "type": "string"
+                            },
+                            "update_type": {
+                                "anyOf": [
+                                    {
+                                        "type": "string"
+                                    },
+                                    {
+                                        "type": "string",
+                                        "enum": [
+                                            "initial_release",
+                                            "minor_patch",
+                                            "content_update"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "changelog": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "published_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "version_number",
+                            "update_type",
+                            "changelog",
+                            "published_at"
+                        ]
+                    },
+                    "version_history": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "version_number": {
+                                    "type": "string"
+                                },
+                                "update_type": {
+                                    "type": "string",
+                                    "enum": [
+                                        "initial_release",
+                                        "minor_patch",
+                                        "content_update"
+                                    ]
+                                },
+                                "changelog": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "is_published_version": {
+                                    "type": "boolean"
+                                },
+                                "published_at": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "version_number",
+                                "update_type",
+                                "changelog",
+                                "is_published_version",
+                                "published_at"
+                            ]
+                        }
+                    },
+                    "genres": {
+                        "anyOf": [
+                            {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/GenreResource"
+                                }
+                            },
+                            {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                },
+                                "minItems": 0,
+                                "maxItems": 0
+                            }
+                        ]
+                    },
+                    "platforms": {
+                        "anyOf": [
+                            {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/PlatformResource"
+                                }
+                            },
+                            {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                },
+                                "minItems": 0,
+                                "maxItems": 0
+                            }
+                        ]
+                    },
+                    "cover_asset_id": {
+                        "type": [
+                            "integer",
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "cover_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "screenshots": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "original_filename": {
+                                    "type": "string"
+                                },
+                                "sort_order": {
+                                    "type": "integer"
+                                },
+                                "image_url": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "original_filename",
+                                "sort_order",
+                                "image_url"
+                            ]
+                        }
+                    },
+                    "official_content_indicators": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "indicator": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "code": {
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "description": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "code",
+                                        "name",
+                                        "description"
+                                    ]
+                                },
+                                "severity": {
+                                    "type": "string",
+                                    "enum": [
+                                        "none",
+                                        "mild",
+                                        "moderate",
+                                        "strong"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "indicator",
+                                "severity"
+                            ]
+                        }
+                    },
+                    "community_rating_summary": {
+                        "type": "object",
+                        "properties": {
+                            "total_ratings": {
+                                "type": "integer"
+                            },
+                            "overall_average": {
+                                "type": [
+                                    "number",
+                                    "null"
+                                ]
+                            },
+                            "aspects": {
+                                "type": "object",
+                                "properties": {
+                                    "gameplay": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ]
+                                    },
+                                    "visuals": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ]
+                                    },
+                                    "audio": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ]
+                                    },
+                                    "story": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ]
+                                    },
+                                    "value": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "gameplay",
+                                    "visuals",
+                                    "audio",
+                                    "story",
+                                    "value"
+                                ]
+                            },
+                            "distribution": {
+                                "type": "object",
+                                "properties": {
+                                    "5": {
+                                        "type": "integer"
+                                    },
+                                    "4": {
+                                        "type": "integer"
+                                    },
+                                    "3": {
+                                        "type": "integer"
+                                    },
+                                    "2": {
+                                        "type": "integer"
+                                    },
+                                    "1": {
+                                        "type": "integer"
+                                    }
+                                },
+                                "required": [
+                                    "5",
+                                    "4",
+                                    "3",
+                                    "2",
+                                    "1"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "total_ratings",
+                            "overall_average",
+                            "aspects",
+                            "distribution"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "title",
+                    "slug",
+                    "description",
+                    "publisher_name",
+                    "game_mode",
+                    "primary_language",
+                    "release_status",
+                    "release_date",
+                    "studio",
+                    "published_version",
+                    "version_history",
+                    "genres",
+                    "platforms",
+                    "cover_asset_id",
+                    "cover_url",
+                    "screenshots",
+                    "official_content_indicators",
+                    "community_rating_summary"
+                ],
+                "title": "PublicGameDetailResource"
+            },
             "RatingDecisionResource": {
                 "type": "object",
                 "properties": {
@@ -11739,6 +13198,60 @@
                     "file"
                 ],
                 "title": "UploadSubmissionAssetRequest"
+            },
+            "UpsertCommunityRatingRequest": {
+                "type": "object",
+                "properties": {
+                    "gameplay_rating": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 5
+                    },
+                    "visuals_rating": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 5
+                    },
+                    "audio_rating": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 5
+                    },
+                    "story_rating": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 5
+                    },
+                    "value_rating": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 5
+                    },
+                    "review_title": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "minLength": 3,
+                        "maxLength": 150
+                    },
+                    "review_body": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "minLength": 10,
+                        "maxLength": 2000
+                    }
+                },
+                "required": [
+                    "gameplay_rating",
+                    "visuals_rating",
+                    "audio_rating",
+                    "story_rating",
+                    "value_rating"
+                ],
+                "title": "UpsertCommunityRatingRequest"
             },
             "UpsertContentDeclarationRequest": {
                 "type": "object",
