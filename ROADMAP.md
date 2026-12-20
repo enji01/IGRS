@@ -51,7 +51,9 @@
 ---
 
 ## 🚀 Epik 3: Etalase Publik, Ekosistem Komunitas, Hardening & Rilis (`/ship`)
-- [ ] **E3-S1** *(Depends: E2-S3)* **[Covers: FR-14, RULE-02, RULE-03]** — Landing Page (`/`), Katalog Game Publik + *Live Search & Multi-Filter IGRS* (`/games`), halaman Panduan Klasifikasi IGRS (`/rating-guide` + penafian simulasi), dan FAQ (`/about`).
+- [ ] **E3-S1** *(Depends: E2-S3)* **[Covers: FR-14, RULE-02, RULE-03]** — Landing Page (`/`), Katalog Game Publik + *Live Search & Multi-Filter IGRS* (`/games`), halaman Panduan Klasifikasi IGRS (`/rating-guide` + penafian simulasi), dan FAQ (`/about`) — *(Prasasti: `docs/epics/epic-03-public-showcase-catalog.md`)*.
+  - [x] **E3-S1a** Backend Public Game Catalog, IGRS Rating Guide, & Released Cover Asset Stream API + OpenAPI Contract (Issue #33)
+  - [ ] **E3-S1b** Frontend Next.js Landing Page (`/`), Katalog Game Publik (`/games`), Panduan IGRS (`/rating-guide`), & FAQ (`/about`)
 - [ ] **E3-S2** *(Depends: E3-S1)* **[Covers: FR-15, FR-16, RULE-01, RULE-03, RULE-06]** — Halaman Detail Game Publik (`/games/[slug]`) yang memisahkan *Official Age Classification* + indikator konten dari *Community Rating* 5-aspek, serta Form Rating & Ulasan tertulis (*conflict-of-interest guard* anti-*self-rating* & batas 1 per game).
 - [ ] **E3-S3** `[P]` *(Depends: E3-S2)* **[Covers: FR-17, RULE-01, RULE-06, RULE-11, RULE-12]** — Alur *Community Content Feedback* & *Report Game/Review* (`/games/[slug]/feedback`), Hub Aktivitas Player (`/dashboard`), tinjauan *Content Feedback* di Evaluator (`/evaluator`), dan Antrean Moderasi Laporan di Admin (`/admin/reports`).
 - [ ] **E3-S4** *(Depends: E3-S3)* **[Covers: FR-18, RULE-01, RULE-05, RULE-10, RULE-11]** — Verifikasi *end-to-end*, Audit Keamanan (*RBAC, Private Storage, Soft Delete*), Uji Visual Playwright multi-viewport (`1280×680` & `375×667`), dan kesiapan rilis portofolio (`/ship`).
