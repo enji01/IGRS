@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\AssetStreamController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
 use App\Http\Controllers\Api\V1\Auth\VerificationController;
+use App\Http\Controllers\Api\V1\CommunityRatingController;
 use App\Http\Controllers\Api\V1\Developer\DeveloperAssetController;
 use App\Http\Controllers\Api\V1\Developer\DeveloperGameController;
 use App\Http\Controllers\Api\V1\Developer\DeveloperProfileController;
@@ -36,12 +37,31 @@ Route::prefix('v1')->group(function (): void {
             Route::get('/games', [PublicCatalogController::class, 'games'])
                 ->name('api.v1.public.games.index');
 
+            Route::get('/games/{slug}', [PublicCatalogController::class, 'show'])
+                ->name('api.v1.public.games.show');
+
+            Route::get('/games/{slug}/reviews', [PublicCatalogController::class, 'reviews'])
+                ->name('api.v1.public.games.reviews');
+
             Route::get('/rating-guide', [PublicCatalogController::class, 'ratingGuide'])
                 ->name('api.v1.public.rating-guide');
 
             Route::get('/assets/{gameAsset}', [PublicCatalogController::class, 'streamAsset'])
                 ->whereNumber('gameAsset')
                 ->name('api.v1.public.assets.stream');
+        });
+
+    Route::prefix('games/{slug}/community-rating')
+        ->middleware(['auth:sanctum', 'active_verified', 'throttle:api-authenticated'])
+        ->group(function (): void {
+            Route::get('/me', [CommunityRatingController::class, 'me'])
+                ->name('api.v1.games.community-rating.me');
+
+            Route::put('/', [CommunityRatingController::class, 'upsert'])
+                ->name('api.v1.games.community-rating.upsert');
+
+            Route::delete('/', [CommunityRatingController::class, 'destroy'])
+                ->name('api.v1.games.community-rating.destroy');
         });
 
     Route::prefix('auth')->group(function (): void {

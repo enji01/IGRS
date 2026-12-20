@@ -136,6 +136,14 @@ class AppServiceProvider extends ServiceProvider
                         ->as('BearerAuth')
                         ->setDescription('Laravel Sanctum Bearer Token authentication.'),
                 );
+
+                $detailSchema = $openApi->components->schemas['PublicGameDetailResource'] ?? null;
+                if ($detailSchema instanceof Schema && $detailSchema->type instanceof ObjectType) {
+                    $summaryProp = $detailSchema->type->properties['community_rating_summary'] ?? null;
+                    if ($summaryProp instanceof ObjectType) {
+                        $summaryProp->addProperty('distribution', $this->communityRatingDistributionSchema());
+                    }
+                }
             })
             ->withOperationTransformers(function (Operation $operation, RouteInfo $routeInfo): void {
                 $routeName = $routeInfo->route->getName();
@@ -304,12 +312,19 @@ class AppServiceProvider extends ServiceProvider
                     'api.v1.admin.settings.indicators.update',
                     'api.v1.admin.users.destroy',
                     'api.v1.admin.users.restore',
+                    'api.v1.public.games.show',
+                    'api.v1.public.games.reviews',
+                    'api.v1.games.community-rating.me',
+                    'api.v1.games.community-rating.upsert',
+                    'api.v1.games.community-rating.destroy',
                 ], true)) {
                     $description404 = match ($routeName) {
                         'api.v1.admin.users.destroy', 'api.v1.admin.users.restore' => 'Target user account not found or already archived (USER_NOT_FOUND).',
                         'api.v1.admin.settings.categories.update' => 'IGRS classification category not found.',
                         'api.v1.admin.settings.indicators.update' => 'Classification indicator not found (INDICATOR_NOT_FOUND).',
                         'api.v1.notifications.read' => 'Notification record not found.',
+                        'api.v1.games.community-rating.destroy' => 'Public game not found (PUBLIC_GAME_NOT_FOUND) or active user rating missing (COMMUNITY_RATING_NOT_FOUND).',
+                        'api.v1.public.games.show', 'api.v1.public.games.reviews', 'api.v1.games.community-rating.me', 'api.v1.games.community-rating.upsert' => 'Public released game not found (PUBLIC_GAME_NOT_FOUND).',
                         default => 'Game, submission, or scoped asset record not found.',
                     };
 
@@ -433,13 +448,55 @@ class AppServiceProvider extends ServiceProvider
                     fn (string $item): bool => $item === 'active_verified' || str_starts_with($item, 'role:'),
                 );
 
-                if ($hasRbacOrVerified) {
+                if (in_array($routeName, [
+                    'api.v1.games.community-rating.upsert',
+                    'api.v1.games.community-rating.destroy',
+                ], true) && is_array($operation->responses)) {
+                    foreach ($operation->responses as $response) {
+                        if (! $response instanceof OpenApiResponse || (int) $response->code !== 200) {
+                            continue;
+                        }
+                        $jsonSchema = $response->content['application/json'] ?? null;
+                        if ($jsonSchema instanceof Schema && $jsonSchema->type instanceof ObjectType) {
+                            $dataObj = $jsonSchema->type->properties['data'] ?? null;
+                            if ($dataObj instanceof ObjectType) {
+                                $summaryObj = $dataObj->properties['summary'] ?? null;
+                                if ($summaryObj instanceof ObjectType) {
+                                    $summaryObj->addProperty('distribution', $this->communityRatingDistributionSchema());
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if ($hasRbacOrVerified || in_array($routeName, [
+                    'api.v1.games.community-rating.upsert',
+                    'api.v1.games.community-rating.destroy',
+                ], true)) {
+                    $description403 = in_array($routeName, [
+                        'api.v1.games.community-rating.upsert',
+                        'api.v1.games.community-rating.destroy',
+                    ], true)
+                        ? 'Forbidden due to RULE-06 COI guard (COI_SELF_RATING_FORBIDDEN / COI_EVALUATOR_CONFLICT_FORBIDDEN) or missing Player role (PLAYER_ROLE_REQUIRED).'
+                        : 'Forbidden due to suspended account, unverified email, or insufficient role permissions.';
+
                     $operation->addResponse(
                         OpenApiResponse::make(403)
-                            ->setDescription('Forbidden due to suspended account, unverified email, or insufficient role permissions.')
+                            ->setDescription($description403)
                             ->setContent('application/json', $errorSchema),
                     );
                 }
             });
+    }
+
+    private function communityRatingDistributionSchema(): ObjectType
+    {
+        return (new ObjectType)
+            ->addProperty('5', new IntegerType)
+            ->addProperty('4', new IntegerType)
+            ->addProperty('3', new IntegerType)
+            ->addProperty('2', new IntegerType)
+            ->addProperty('1', new IntegerType)
+            ->setRequired(['5', '4', '3', '2', '1']);
     }
 }
