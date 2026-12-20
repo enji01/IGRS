@@ -1,6 +1,7 @@
 "use client";
 
 import { Building2, Calendar, Gamepad2, Globe, Tag } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { IgrsAgeBadge } from "@/components/ui/IgrsAgeBadge";
 import type { PublicGameCard as PublicGameCardData } from "@/lib/validators/public-catalog";
@@ -14,6 +15,8 @@ const GAME_MODE_LABELS: Record<string, string> = {
 export function PublicGameCard({ game }: { game: PublicGameCardData }) {
   const [failedCoverUrl, setFailedCoverUrl] = useState<string | null>(null);
   const hasCover = Boolean(game.cover_url) && failedCoverUrl !== game.cover_url;
+
+  const detailHref = `/games/${encodeURIComponent(game.slug)}`;
 
   return (
     <article className="flex flex-col overflow-hidden rounded-xl border border-border-default bg-surface shadow-xs transition-shadow hover:shadow-md">
@@ -44,7 +47,12 @@ export function PublicGameCard({ game }: { game: PublicGameCardData }) {
         <div className="space-y-2.5">
           <div className="space-y-1">
             <h3 className="line-clamp-2 text-base font-bold text-ink">
-              {game.title}
+              <Link
+                href={detailHref}
+                className="transition-colors hover:text-brand-primary focus-visible:outline-none focus-visible:underline"
+              >
+                {game.title}
+              </Link>
             </h3>
             {game.studio ? (
               <p className="flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
@@ -101,6 +109,12 @@ export function PublicGameCard({ game }: { game: PublicGameCardData }) {
                 {game.release_date}
               </span>
             ) : null}
+            <Link
+              href={detailHref}
+              className="font-semibold text-brand-primary transition-colors hover:text-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+            >
+              Lihat Detail →
+            </Link>
           </div>
         </div>
       </div>

@@ -65,7 +65,7 @@ describe("Issue #35 Public Showcase & Catalog UI", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders PublicCatalogBrowser cards via /api/public/assets/[id], avoids dead /games/[slug] links, encodes 18+ filter, and handles empty reset", async () => {
+  it("renders PublicCatalogBrowser cards via /api/public/assets/[id], links to /games/[slug], encodes 18+ filter, and handles empty reset", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
@@ -105,7 +105,10 @@ describe("Issue #35 Public Showcase & Catalog UI", () => {
     expect(screen.getByText("Pendekar Khatulistiwa")).toBeInTheDocument();
     const img = screen.getByRole("img", { name: /Sampul Pendekar Khatulistiwa/i });
     expect(img).toHaveAttribute("src", "/api/public/assets/911");
-    expect(document.querySelector('a[href*="/games/pendekar-khatulistiwa"]')).toBeNull();
+    expect(screen.getByRole("link", { name: /Pendekar Khatulistiwa/i })).toHaveAttribute(
+      "href",
+      "/games/pendekar-khatulistiwa",
+    );
 
     // Toggle 18+ checkbox and ensure URLSearchParams encodes '+' -> '%2B'
     fireEvent.click(screen.getByRole("checkbox", { name: /18\+/i }));
