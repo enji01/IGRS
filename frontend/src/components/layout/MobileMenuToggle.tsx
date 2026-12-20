@@ -52,7 +52,7 @@ export function MobileMenuToggle({
   }, [isOpen]);
 
   return (
-    <div className="lg:hidden">
+    <div className="xl:hidden">
       <button
         type="button"
         onClick={() => {
@@ -84,6 +84,28 @@ export function MobileMenuToggle({
           className="fixed inset-x-0 top-16 z-40 border-b border-border-default bg-surface p-4 shadow-overlay"
         >
           <div className="flex flex-col gap-2">
+            <Link
+              href="/games"
+              onClick={() => setOpenedPath(null)}
+              className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+            >
+              Katalog Game
+            </Link>
+            <Link
+              href="/rating-guide"
+              onClick={() => setOpenedPath(null)}
+              className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+            >
+              Panduan IGRS
+            </Link>
+            <Link
+              href="/about"
+              onClick={() => setOpenedPath(null)}
+              className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+            >
+              Tentang &amp; FAQ
+            </Link>
+            <hr className="border-border-default" />
             {isAuthenticated ? (
               <>
                 {userName ? (
