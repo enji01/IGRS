@@ -71,6 +71,9 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('api-authenticated', fn (Request $request): Limit => Limit::perMinute(60)
             ->by('api-auth|'.($request->user()?->getKey() ?? $request->ip())));
+
+        RateLimiter::for('api-public', fn (Request $request): Limit => Limit::perMinute(120)
+            ->by('api-public|'.$request->ip()));
     }
 
     private function configureNotificationUrls(): void
@@ -389,11 +392,19 @@ class AppServiceProvider extends ServiceProvider
                     );
                 }
 
-                if ($routeName === 'api.v1.assets.stream') {
+                if ($routeName === 'api.v1.public.assets.stream') {
+                    foreach ($operation->parameters as $parameter) {
+                        if ($parameter->name === 'gameAsset' && $parameter->in === 'path') {
+                            $parameter->setSchema(Schema::fromType(new IntegerType));
+                        }
+                    }
+                }
+
+                if (in_array($routeName, ['api.v1.assets.stream', 'api.v1.public.assets.stream'], true)) {
                     $operation
                         ->addResponse(
                             OpenApiResponse::make(200)
-                                ->setDescription('Binary private asset stream with nosniff and private no-store cache headers.')
+                                ->setDescription('Binary asset stream with nosniff and cache headers.')
                                 ->setContent('application/octet-stream', Schema::fromType((new StringType)->format('binary'))),
                         )
                         ->addResponse(

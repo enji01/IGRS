@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\Developer\TaxonomyController;
 use App\Http\Controllers\Api\V1\Evaluator\EvaluatorReviewController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\Profile\ProfileController;
+use App\Http\Controllers\Api\V1\PublicCatalogController;
 use App\Models\Game;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +29,20 @@ Route::prefix('v1')->group(function (): void {
             'service' => 'igrs-api',
         ]);
     })->name('api.v1.health');
+
+    Route::prefix('public')
+        ->middleware('throttle:api-public')
+        ->group(function (): void {
+            Route::get('/games', [PublicCatalogController::class, 'games'])
+                ->name('api.v1.public.games.index');
+
+            Route::get('/rating-guide', [PublicCatalogController::class, 'ratingGuide'])
+                ->name('api.v1.public.rating-guide');
+
+            Route::get('/assets/{gameAsset}', [PublicCatalogController::class, 'streamAsset'])
+                ->whereNumber('gameAsset')
+                ->name('api.v1.public.assets.stream');
+        });
 
     Route::prefix('auth')->group(function (): void {
         Route::post('/register', [AuthController::class, 'register'])
