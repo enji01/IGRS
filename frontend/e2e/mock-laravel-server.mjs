@@ -627,6 +627,112 @@ function createInitialState() {
           },
         ],
       },
+      {
+        id: 506,
+        game_id: 506,
+        developer_profile_id: 51,
+        submitted_by: 51,
+        title: "Rimba Edukasi Nusantara",
+        slug: "rimba-edukasi-nusantara",
+        description: "Permainan edukasi mengenal flora dan fauna Indonesia untuk semua usia.",
+        publisher_name: "Garuda Pub",
+        game_mode: "single_player",
+        primary_language: "Indonesian",
+        genre_ids: [2],
+        platform_ids: [1, 2],
+        version_id: 506,
+        version_number: "1.0.0",
+        update_type: "initial_release",
+        changelog: "Rilis publik perdana SU.",
+        is_published_version: true,
+        published_at: createdAt,
+        release_status: "released",
+        release_date: "2026-12-10",
+        attempt_number: 1,
+        status: "approved",
+        submitted_at: createdAt,
+        created_at: createdAt,
+        updated_at: createdAt,
+        official_age_category: {
+          id: 1,
+          code: "SU",
+          name: "Semua Umur",
+          min_age: 0,
+          description: "Cocok untuk segala usia.",
+          sort_order: 1,
+        },
+        assets: [
+          {
+            id: 925,
+            submission_id: 506,
+            asset_type: "cover",
+            visibility: "private",
+            original_filename: "rimba-cover.png",
+            mime_type: "image/png",
+            file_size_bytes: 67,
+            sort_order: 0,
+            stream_url: `http://127.0.0.1:${PORT}/api/v1/assets/925`,
+            bytes: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=", "base64"),
+          },
+        ],
+        content_declaration: null,
+        ai_result: null,
+        evaluation: null,
+        decisions: [],
+      },
+      {
+        id: 507,
+        game_id: 507,
+        developer_profile_id: 51,
+        submitted_by: 51,
+        title: "Arena Samudra 18",
+        slug: "arena-samudra-18",
+        description: "Pertarungan kompetitif intens bertema bajak laut dewasa.",
+        publisher_name: "Garuda Pub",
+        game_mode: "multiplayer",
+        primary_language: "Indonesian",
+        genre_ids: [1],
+        platform_ids: [1],
+        version_id: 507,
+        version_number: "1.2.0",
+        update_type: "content_update",
+        changelog: "Pembaruan arena 18+.",
+        is_published_version: true,
+        published_at: createdAt,
+        release_status: "released",
+        release_date: "2026-12-12",
+        attempt_number: 1,
+        status: "approved",
+        submitted_at: createdAt,
+        created_at: createdAt,
+        updated_at: createdAt,
+        official_age_category: {
+          id: 6,
+          code: "18+",
+          name: "Usia 18+ Tahun",
+          min_age: 18,
+          description: "Konten dewasa.",
+          sort_order: 6,
+        },
+        assets: [
+          {
+            id: 926,
+            submission_id: 507,
+            asset_type: "cover",
+            visibility: "private",
+            original_filename: "arena-cover.png",
+            mime_type: "image/png",
+            file_size_bytes: 67,
+            sort_order: 0,
+            stream_url: `http://127.0.0.1:${PORT}/api/v1/assets/926`,
+            bytes: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=", "base64"),
+          },
+        ],
+        content_declaration: null,
+        ai_result: null,
+        evaluation: null,
+        decisions: [],
+      },
     ],
     nextSubmissionId: 600,
     nextAssetId: 1000,
@@ -2595,6 +2701,140 @@ const server = http.createServer(async (req, res) => {
     if (!target) return sendJson(res, 404, { message: "Not found." });
     target.deleted_at = null;
     return sendJson(res, 200, { message: "User restored.", data: { ...sanitizeUser(target), deleted_at: null } });
+  }
+
+  // --- Public Catalog, Rating Guide & Media Stream (E3-S1) ---
+  if (req.method === "GET" && pathname === "/api/v1/public/rating-guide") {
+    const releasedCount = state.submissions.filter(
+      (s) =>
+        s.release_status === "released" &&
+        Boolean(s.official_age_category) &&
+        Boolean(s.is_published_version) &&
+        s.status === "approved",
+    ).length;
+    const verifiedStudiosCount = state.developerProfiles.filter(
+      (p) => !p.deleted_at && p.verification_status === "verified",
+    ).length;
+    return sendJson(res, 200, {
+      message: "Public IGRS rating guide retrieved successfully.",
+      data: {
+        categories: state.classificationCategories,
+        indicators: state.classificationIndicators.filter((i) => i.is_active),
+        disclaimer: {
+          is_simulation: true,
+          title: "Simulasi Sistem Pendukung Klasifikasi Usia Game Indonesia",
+          body: "Platform IGRS ini merupakan simulasi edukatif berbasis Permenkominfo No. 2 Tahun 2024 dan bukan penetapan klasifikasi hukum resmi pemerintah.",
+        },
+        stats: {
+          released_games_count: releasedCount,
+          verified_studios_count: verifiedStudiosCount,
+          categories_count: state.classificationCategories.length,
+        },
+      },
+    });
+  }
+
+  if (req.method === "GET" && pathname === "/api/v1/public/games") {
+    const search = (reqUrl.searchParams.get("search") || reqUrl.searchParams.get("q") || "").trim().toLowerCase();
+    const ageFilter = [
+      ...reqUrl.searchParams.getAll("age_category"),
+      ...reqUrl.searchParams.getAll("age_category[]"),
+    ].flatMap((v) => v.split(",")).map((v) => v.trim().toUpperCase()).filter(Boolean);
+    const genreFilter = [
+      ...reqUrl.searchParams.getAll("genre"),
+      ...reqUrl.searchParams.getAll("genre[]"),
+    ].flatMap((v) => v.split(",")).map((v) => v.trim().toLowerCase()).filter(Boolean);
+    const platformFilter = [
+      ...reqUrl.searchParams.getAll("platform"),
+      ...reqUrl.searchParams.getAll("platform[]"),
+    ].flatMap((v) => v.split(",")).map((v) => v.trim().toLowerCase()).filter(Boolean);
+    const modeFilter = (reqUrl.searchParams.get("game_mode") || "").trim().toLowerCase();
+
+    const visible = state.submissions
+      .filter(
+        (s) =>
+          s.release_status === "released" &&
+          Boolean(s.official_age_category) &&
+          Boolean(s.is_published_version) &&
+          s.status === "approved",
+      )
+      .filter((s) => {
+        const studio = state.developerProfiles.find((p) => p.id === s.developer_profile_id && !p.deleted_at);
+        if (!studio || studio.verification_status !== "verified") return false;
+        if (search && !`${s.title} ${s.description} ${studio.studio_name}`.toLowerCase().includes(search)) return false;
+        if (ageFilter.length > 0 && !ageFilter.includes(s.official_age_category.code)) return false;
+        const gSlugs = state.genres.filter((g) => s.genre_ids.includes(g.id)).map((g) => g.slug);
+        if (genreFilter.length > 0 && !genreFilter.some((slug) => gSlugs.includes(slug))) return false;
+        const pSlugs = state.platforms.filter((p) => s.platform_ids.includes(p.id)).map((p) => p.slug);
+        if (platformFilter.length > 0 && !platformFilter.some((slug) => pSlugs.includes(slug))) return false;
+        if (modeFilter && s.game_mode !== modeFilter) return false;
+        return true;
+      })
+      .map((s) => {
+        const studio = state.developerProfiles.find((p) => p.id === s.developer_profile_id);
+        const cover = (s.assets || []).find((a) => a.asset_type === "cover") || null;
+        return {
+          id: s.game_id,
+          title: s.title,
+          slug: s.slug,
+          description: s.description,
+          publisher_name: s.publisher_name ?? null,
+          game_mode: s.game_mode,
+          primary_language: s.primary_language,
+          release_status: s.release_status,
+          release_date: s.release_date ?? null,
+          studio: studio ? { id: studio.id, studio_name: studio.studio_name, country: studio.country } : null,
+          official_age_category: s.official_age_category,
+          published_version: {
+            id: s.version_id ?? s.game_id,
+            version_number: s.version_number,
+            published_at: s.published_at ?? null,
+          },
+          genres: state.genres.filter((g) => s.genre_ids.includes(g.id)),
+          platforms: state.platforms.filter((p) => s.platform_ids.includes(p.id)),
+          cover_asset_id: cover ? cover.id : null,
+          cover_url: cover ? `http://127.0.0.1:${PORT}/api/v1/public/assets/${cover.id}` : null,
+        };
+      });
+
+    return sendJson(res, 200, {
+      data: visible,
+      links: { first: null, last: null, prev: null, next: null },
+      meta: { current_page: 1, last_page: 1, per_page: 12, total: visible.length },
+      taxonomies: {
+        age_categories: state.classificationCategories,
+        genres: state.genres,
+        platforms: state.platforms,
+      },
+    });
+  }
+
+  const publicAssetMatch = pathname.match(/^\/api\/v1\/public\/assets\/(\d+)$/);
+  if (req.method === "GET" && publicAssetMatch) {
+    const assetId = Number(publicAssetMatch[1]);
+    for (const s of state.submissions) {
+      if (
+        s.release_status !== "released" ||
+        !s.official_age_category ||
+        !s.is_published_version ||
+        s.status !== "approved"
+      ) {
+        continue;
+      }
+      const asset = (s.assets || []).find(
+        (a) => a.id === assetId && (a.asset_type === "cover" || a.asset_type === "screenshot"),
+      );
+      if (asset) {
+        res.writeHead(200, {
+          "Content-Type": asset.mime_type,
+          "Content-Length": String(asset.bytes.length),
+          "X-Content-Type-Options": "nosniff",
+        });
+        res.end(asset.bytes);
+        return;
+      }
+    }
+    return sendJson(res, 404, { message: "Public asset not found.", code: "PUBLIC_ASSET_NOT_FOUND" });
   }
 
   return sendJson(res, 404, { message: "Not Found." });

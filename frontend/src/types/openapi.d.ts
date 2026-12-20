@@ -915,6 +915,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List publicly released and IGRS-classified games with live search, multi-filter, and pagination (RULE-03) */
+        get: operations["v1.public.games.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/rating-guide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve the public IGRS 6-tier classification guide, active indicators, simulation disclaimer, and live catalog stats */
+        get: operations["v1.public.rating-guide"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/assets/{gameAsset}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stream an image asset (cover or screenshot) strictly for an approved published version of a publicly released game */
+        get: operations["v1.public.assets.stream"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1316,6 +1367,34 @@ export interface components {
             id: number;
             slug: string;
             name: string;
+        };
+        /** PublicGameCardResource */
+        PublicGameCardResource: {
+            id: number;
+            title: string;
+            slug: string;
+            description: string;
+            publisher_name: string | null;
+            game_mode: string;
+            primary_language: string;
+            /** @enum {string} */
+            release_status: "unreleased" | "released";
+            release_date: string | null;
+            studio: {
+                id: number;
+                studio_name: string;
+                country: string;
+            };
+            official_age_category?: components["schemas"]["ClassificationCategoryResource"] | null;
+            published_version: {
+                id: number;
+                version_number: string;
+                published_at: string | null;
+            } | null;
+            genres: components["schemas"]["GenreResource"][] | string[];
+            platforms: components["schemas"]["PlatformResource"][] | string[];
+            cover_asset_id: number | null;
+            cover_url: string | null;
         };
         /** RatingDecisionResource */
         RatingDecisionResource: {
@@ -5459,7 +5538,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Binary private asset stream with nosniff and private no-store cache headers. */
+            /** @description Binary asset stream with nosniff and cache headers. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5626,6 +5705,186 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.public.games.index": {
+        parameters: {
+            query?: {
+                search?: string | null;
+                "age_category[]"?: ("SU" | "3+" | "7+" | "13+" | "15+" | "18+")[] | null;
+                "genre[]"?: string[] | null;
+                "platform[]"?: string[] | null;
+                game_mode?: "single_player" | "multiplayer" | "both" | null;
+                language?: string | null;
+                sort?: "latest" | "oldest" | "title_asc" | "title_desc" | "min_age_asc" | null;
+                page?: number | null;
+                per_page?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `PublicGameCardResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PublicGameCardResource"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                        taxonomies: {
+                            age_categories: components["schemas"]["ClassificationCategoryResource"][];
+                            genres: components["schemas"]["GenreResource"][];
+                            platforms: components["schemas"]["PlatformResource"][];
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.public.rating-guide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Public IGRS rating guide retrieved successfully.";
+                        data: {
+                            categories: components["schemas"]["ClassificationCategoryResource"][];
+                            indicators: (components["schemas"]["ClassificationIndicatorResource"] & Record<string, never>)[];
+                            disclaimer: {
+                                is_simulation: boolean;
+                                /** @constant */
+                                title: "Simulasi Sistem Pendukung Klasifikasi Usia Game Indonesia";
+                                /** @constant */
+                                body: "Platform IGRS ini merupakan simulasi edukatif berbasis Permenkominfo No. 2 Tahun 2024 dan bukan penetapan klasifikasi hukum resmi pemerintah.";
+                            };
+                            stats: {
+                                released_games_count: number;
+                                verified_studios_count: number;
+                                categories_count: number;
+                            };
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.public.assets.stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gameAsset: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Binary asset stream with nosniff and cache headers. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description Partial binary asset content stream for HTTP Range requests. */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description Asset metadata or underlying storage file not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
 }

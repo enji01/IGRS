@@ -11,6 +11,7 @@
   --color-brand: var(--brand-primary);
   --color-brand-primary: var(--brand-primary);
   --color-brand-hover: var(--brand-hover);
+  --color-brand-subtle: var(--brand-subtle);
   --color-border-default: var(--border-default);
   --color-state-success: var(--state-success);
   --color-state-success-bg: var(--state-success-bg);
