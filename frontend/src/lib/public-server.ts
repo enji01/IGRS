@@ -1,7 +1,16 @@
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { AUTH_COOKIE_NAME } from "@/lib/auth-cookie";
+import { isSessionInvalidationCode } from "@/lib/bff-security";
+import type { SessionInvalidReason } from "@/lib/developer-server";
 import { callLaravelApi } from "@/lib/laravel-client";
+import {
+  sanitizeFeedbackContextPayload,
+  sanitizePlayerActivityPayload,
+  sanitizeRatingIdParam,
+  type FeedbackContextData,
+  type PlayerActivityData,
+} from "@/lib/validators/community-feedback";
 import {
   buildCatalogQueryParams,
   isValidPublicGameSlug,
@@ -183,4 +192,185 @@ export async function fetchPublicGameDetailPageState(
     reviews,
     ratingState,
   };
+}
+
+export type PublicFeedbackPageState =
+  | { status: "not_found" }
+  | { status: "unavailable"; message: string; canonicalTarget: string }
+  | { status: "unauthenticated"; redirectTo: string }
+  | { status: "invalid"; reason: SessionInvalidReason; redirectTo: string }
+  | {
+      status: "ready";
+      game: PublicGameDetail;
+      context: FeedbackContextData;
+      initialTab: "feedback" | "report";
+      initialTargetType: "game" | "community_rating";
+      initialRatingId: number | null;
+    };
+
+export async function fetchFeedbackPageState(
+  rawSlug: string,
+  rawSearchParams: Record<string, string | string[] | undefined>,
+): Promise<PublicFeedbackPageState> {
+  await connection();
+
+  const slug = rawSlug.trim().toLowerCase();
+  if (!isValidPublicGameSlug(slug)) {
+    return { status: "not_found" };
+  }
+
+  const rawTab = Array.isArray(rawSearchParams.tab)
+    ? rawSearchParams.tab[0]
+    : rawSearchParams.tab;
+  const rawTarget = Array.isArray(rawSearchParams.target)
+    ? rawSearchParams.target[0]
+    : rawSearchParams.target;
+  const initialRatingId = sanitizeRatingIdParam(rawSearchParams.ratingId);
+  const initialTab: "feedback" | "report" =
+    rawTab === "report" || initialRatingId !== null ? "report" : "feedback";
+  const initialTargetType: "game" | "community_rating" =
+    rawTarget === "review" || initialRatingId !== null
+      ? "community_rating"
+      : "game";
+
+  const canonicalParams = new URLSearchParams();
+  if (initialTab === "report") {
+    canonicalParams.set("tab", "report");
+    if (initialTargetType === "community_rating") {
+      canonicalParams.set("target", "review");
+      if (initialRatingId !== null) {
+        canonicalParams.set("ratingId", String(initialRatingId));
+      }
+    }
+  }
+  const canonicalQs = canonicalParams.toString();
+  const canonicalTarget = `/games/${encodeURIComponent(slug)}/feedback${
+    canonicalQs ? `?${canonicalQs}` : ""
+  }`;
+
+  const cookieStore = await cookies();
+  const token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
+
+  const [detailUpstream, feedbackContextUpstream] = await Promise.all([
+    callLaravelApi<Record<string, unknown>>(
+      `/api/v1/public/games/${encodeURIComponent(slug)}`,
+      { method: "GET" },
+    ),
+    token
+      ? callLaravelApi<{ message?: string; code?: string; data?: unknown }>(
+          `/api/v1/games/${encodeURIComponent(slug)}/feedback-context`,
+          { method: "GET", token },
+        )
+      : Promise.resolve(null),
+  ]);
+
+  // Anti-Oracle: always check public visibility before auth/redirect checks.
+  if (detailUpstream.status === 404) {
+    return { status: "not_found" };
+  }
+
+  const sanitizedGame =
+    detailUpstream.ok && detailUpstream.data
+      ? sanitizePublicGameDetailPayload(detailUpstream.data)
+      : null;
+
+  if (!sanitizedGame) {
+    return {
+      status: "unavailable",
+      message:
+        "Informasi game publik sedang tidak dapat dimuat. Silakan coba beberapa saat lagi.",
+      canonicalTarget,
+    };
+  }
+
+  if (!token || !feedbackContextUpstream) {
+    return { status: "unauthenticated", redirectTo: canonicalTarget };
+  }
+
+  if (feedbackContextUpstream.status === 404) {
+    return { status: "not_found" };
+  }
+
+  if (feedbackContextUpstream.status === 401) {
+    return {
+      status: "invalid",
+      reason: "expired",
+      redirectTo: canonicalTarget,
+    };
+  }
+
+  if (
+    feedbackContextUpstream.status === 403 &&
+    isSessionInvalidationCode(feedbackContextUpstream.data?.code)
+  ) {
+    return {
+      status: "invalid",
+      reason:
+        feedbackContextUpstream.data?.code === "ACCOUNT_SUSPENDED"
+          ? "suspended"
+          : "unverified",
+      redirectTo: canonicalTarget,
+    };
+  }
+
+  if (
+    !feedbackContextUpstream.ok ||
+    !feedbackContextUpstream.data?.data
+  ) {
+    return {
+      status: "unavailable",
+      message:
+        "Layanan masukan konten dan pelaporan sedang mengalami gangguan sementara.",
+      canonicalTarget,
+    };
+  }
+
+  return {
+    status: "ready",
+    game: sanitizedGame,
+    context: sanitizeFeedbackContextPayload(feedbackContextUpstream.data.data),
+    initialTab,
+    initialTargetType,
+    initialRatingId,
+  };
+}
+
+export async function fetchPlayerActivityOverview(): Promise<{
+  activity: PlayerActivityData | null;
+  error: string | null;
+}> {
+  try {
+    const cookieStore = await cookies();
+    const token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
+    if (!token) {
+      return { activity: null, error: null };
+    }
+
+    const upstream = await callLaravelApi<{
+      message?: string;
+      data?: unknown;
+    }>("/api/v1/player/activity?tab=overview&per_page=10&page=1", {
+      method: "GET",
+      token,
+    });
+
+    if (!upstream.ok || !upstream.data?.data) {
+      return {
+        activity: null,
+        error:
+          "Ringkasan aktivitas komunitas sementara tidak dapat dimuat. Dashboard utama tetap aktif.",
+      };
+    }
+
+    return {
+      activity: sanitizePlayerActivityPayload(upstream.data.data),
+      error: null,
+    };
+  } catch {
+    return {
+      activity: null,
+      error:
+        "Ringkasan aktivitas komunitas sementara tidak dapat dimuat. Dashboard utama tetap aktif.",
+    };
+  }
 }

@@ -4,6 +4,7 @@ export type AdminNavTabKey =
   | "dashboard"
   | "developers"
   | "users"
+  | "reports"
   | "settings"
   | "audit-logs";
 
@@ -11,6 +12,7 @@ const ADMIN_TABS: { key: AdminNavTabKey; label: string; href: string }[] = [
   { key: "dashboard", label: "Ringkasan", href: "/admin" },
   { key: "developers", label: "Verifikasi Studio", href: "/admin/developers" },
   { key: "users", label: "Pengguna & Peran", href: "/admin/users" },
+  { key: "reports", label: "Moderasi Laporan", href: "/admin/reports" },
   { key: "settings", label: "Pengaturan IGRS", href: "/admin/settings" },
   { key: "audit-logs", label: "Audit Log", href: "/admin/audit-logs" },
 ];

@@ -10,12 +10,14 @@ import {
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { PlayerActivityPanel } from "@/components/community/PlayerActivityPanel";
 import { VerificationStatusBadge } from "@/components/developer/VerificationStatusBadge";
 import { LogoutButton } from "@/components/layout/LogoutButton";
 import { NotificationFeedPanel } from "@/components/notifications/NotificationFeedPanel";
 import { AvatarBadge } from "@/components/ui/AvatarBadge";
 import { FormAlert } from "@/components/ui/FormAlert";
 import { RoleBadge } from "@/components/ui/RoleBadge";
+import { fetchPlayerActivityOverview } from "@/lib/public-server";
 import { getCurrentUserSession } from "@/lib/session";
 
 async function DashboardGate() {
@@ -58,6 +60,7 @@ async function DashboardGate() {
   }
 
   const { user } = session;
+  const activityOverview = await fetchPlayerActivityOverview();
   const isAdmin = (user.roles ?? []).some(
     (role) => role.slug.toLowerCase() === "admin",
   );
@@ -234,13 +237,21 @@ async function DashboardGate() {
               </p>
             </div>
           </div>
-          <Link
-            href="/evaluator/queue"
-            className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-brand-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
-          >
-            <span>Buka Antrean Evaluasi</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/evaluator/queue"
+              className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-brand-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+            >
+              <span>Buka Antrean Evaluasi</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <Link
+              href="/evaluator"
+              className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border-default bg-canvas px-4 text-sm font-semibold text-ink transition-colors hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+            >
+              <span>Masukan Konten</span>
+            </Link>
+          </div>
         </section>
       ) : null}
 
@@ -272,6 +283,11 @@ async function DashboardGate() {
       ) : null}
 
       <NotificationFeedPanel />
+
+      <PlayerActivityPanel
+        initialActivity={activityOverview.activity}
+        initialError={activityOverview.error}
+      />
 
       <section className="rounded-xl border border-dashed border-border-default bg-surface p-6">
         <div className="flex items-start gap-3">

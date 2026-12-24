@@ -1,4 +1,4 @@
-import { ArrowLeft, ShieldAlert } from "lucide-react";
+import { ArrowLeft, MessageSquareWarning, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -95,13 +95,22 @@ export default function EvaluatorQueuePage({
           </p>
         </div>
 
-        <Link
-          href="/dashboard"
-          className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 self-start rounded-lg border border-border-default bg-surface px-3.5 text-sm font-medium text-ink transition-colors hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <span>Dashboard</span>
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/evaluator"
+            className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-lg border border-border-default bg-surface px-3.5 text-sm font-medium text-ink transition-colors hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+          >
+            <MessageSquareWarning className="h-4 w-4" aria-hidden="true" />
+            <span>Masukan Konten</span>
+          </Link>
+          <Link
+            href="/dashboard"
+            className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-lg border border-border-default bg-surface px-3.5 text-sm font-medium text-ink transition-colors hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span>Dashboard</span>
+          </Link>
+        </div>
       </div>
 
       <Suspense

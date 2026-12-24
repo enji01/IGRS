@@ -263,6 +263,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List community game and review reports for Administrator moderation (/admin/reports) */
+        get: operations["v1.admin.reports.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reports/{communityReport}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Moderate a community report with optional atomic soft-deletion of an infringing review (RULE-11, RULE-12) */
+        patch: operations["v1.admin.reports.update"];
+        trace?: never;
+    };
     "/v1/submissions/{submission}/ai-result": {
         parameters: {
             query?: never;
@@ -372,6 +406,57 @@ export interface paths {
         get: operations["v1.auth.me"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/games/{slug}/feedback-context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve game feedback eligibility (RULE-06), active IGRS indicators, and recent community reviews for /games/{slug}/feedback */
+        get: operations["v1.games.feedback-context"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/games/{slug}/content-feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit structured Community Content Feedback regarding IGRS indicators on a publicly released game (RULE-01, RULE-06) */
+        post: operations["v1.games.content-feedback.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/games/{slug}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit a moderation report targeting a publicly released game or an active community review */
+        post: operations["v1.games.reports.store"];
         delete?: never;
         options?: never;
         head?: never;
@@ -717,6 +802,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/evaluator/content-feedbacks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List community content feedbacks eligible for review by the authenticated Evaluator (RULE-06 COI filtered) */
+        get: operations["v1.evaluator.content-feedbacks.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/evaluator/content-feedbacks/{contentFeedback}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Review, action, or dismiss a community content feedback entry with audit logging and reporter notification */
+        patch: operations["v1.evaluator.content-feedbacks.update"];
+        trace?: never;
+    };
     "/v1/evaluator/queue": {
         parameters: {
             query?: never;
@@ -887,6 +1006,23 @@ export interface paths {
          * @description Rejects suspended accounts with 403 and invalidates every active token immediately upon password reset.
          */
         post: operations["v1.auth.password.reset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/player/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve the authenticated user's community activity summary and ratings, content feedbacks, and reports for /dashboard */
+        get: operations["v1.player.activity.index"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1162,6 +1298,51 @@ export interface components {
             created_at: string | null;
             updated_at: string | null;
         };
+        /**
+         * CommunityReportReason
+         * @enum {string}
+         */
+        CommunityReportReason: "spam" | "harassment" | "hate_speech" | "misleading_info" | "inappropriate_content" | "other";
+        /** CommunityReportResource */
+        CommunityReportResource: {
+            id: number;
+            /** @enum {string} */
+            target_type: "game" | "community_rating";
+            target_id: number;
+            /** @enum {string} */
+            reason_category: "spam" | "harassment" | "hate_speech" | "misleading_info" | "inappropriate_content" | "other";
+            description: string;
+            /** @enum {string} */
+            status: "open" | "in_review" | "resolved" | "dismissed";
+            action_taken: string | null;
+            resolution_notes: string | null;
+            resolved_at: string | null;
+            created_at: string | null;
+            updated_at: string | null;
+            game?: {
+                id: number;
+                title: string;
+                slug: string;
+                /** @enum {string} */
+                release_status: "unreleased" | "released";
+            } | null;
+            reporter?: {
+                id: number;
+                full_name: string;
+                username: string;
+            } | null;
+            resolver?: {
+                id: number;
+                full_name: string;
+                username: string;
+            } | null;
+            reported_rating: components["schemas"]["CommunityRatingResource"] | null;
+        };
+        /**
+         * CommunityReportTargetType
+         * @enum {string}
+         */
+        CommunityReportTargetType: "game" | "community_rating";
         /** ContentDeclarationResource */
         ContentDeclarationResource: {
             id: number;
@@ -1172,6 +1353,49 @@ export interface components {
             declared_at: string | null;
             details?: components["schemas"]["DeclarationDetailResource"][];
         };
+        /** ContentFeedbackResource */
+        ContentFeedbackResource: {
+            id: number;
+            /** @enum {string} */
+            feedback_type: "missing_indicator" | "understated_severity" | "overstated_severity" | "age_category_mismatch" | "other";
+            /** @enum {string|null} */
+            suggested_severity: "none" | "mild" | "moderate" | "strong" | null;
+            description: string;
+            evidence_note: string | null;
+            /** @enum {string} */
+            status: "pending" | "reviewed" | "actioned" | "dismissed";
+            resolution_notes: string | null;
+            reviewed_at: string | null;
+            created_at: string | null;
+            updated_at: string | null;
+            game?: {
+                id: number;
+                title: string;
+                slug: string;
+                /** @enum {string} */
+                release_status: "unreleased" | "released";
+            } | null;
+            game_version?: {
+                id: number;
+                version_number: string;
+            } | null;
+            indicator?: components["schemas"]["ClassificationIndicatorResource"] | null;
+            reporter?: {
+                id: number;
+                full_name: string;
+                username: string;
+            } | null;
+            reviewer?: {
+                id: number;
+                full_name: string;
+                username: string;
+            } | null;
+        };
+        /**
+         * ContentFeedbackType
+         * @enum {string}
+         */
+        ContentFeedbackType: "missing_indicator" | "understated_severity" | "overstated_severity" | "age_category_mismatch" | "other";
         /**
          * ContentSeverity
          * @enum {string}
@@ -1458,6 +1682,27 @@ export interface components {
             slug: string;
             name: string;
         };
+        /** PlayerActivityRatingResource */
+        PlayerActivityRatingResource: {
+            id: number;
+            gameplay_rating: number;
+            visuals_rating: number;
+            audio_rating: number;
+            story_rating: number;
+            value_rating: number;
+            overall_rating: number;
+            review_title: string | null;
+            review_body: string | null;
+            created_at: string | null;
+            updated_at: string | null;
+            game?: {
+                id: number;
+                title: string;
+                slug: string;
+                /** @enum {string} */
+                release_status: "unreleased" | "released";
+            } | null;
+        };
         /** PublicGameCardResource */
         PublicGameCardResource: {
             id: number;
@@ -1600,6 +1845,15 @@ export interface components {
             password: string;
             password_confirmation: string;
         };
+        /** ResolveCommunityReportRequest */
+        ResolveCommunityReportRequest: {
+            /** @enum {string} */
+            status: "in_review" | "resolved" | "dismissed";
+            resolution_notes?: string | null;
+            remove_reported_review?: boolean | null;
+            /** @enum {string|null} */
+            action_taken?: "none" | "warning_issued" | "review_removed" | null;
+        };
         /** RoleResource */
         RoleResource: {
             id: number;
@@ -1617,6 +1871,21 @@ export interface components {
                 severity: "none" | "mild" | "moderate" | "strong";
                 evaluator_notes?: string | null;
             }[];
+        };
+        /** StoreCommunityReportRequest */
+        StoreCommunityReportRequest: {
+            target_type: components["schemas"]["CommunityReportTargetType"];
+            target_id?: number | null;
+            reason_category: components["schemas"]["CommunityReportReason"];
+            description: string;
+        };
+        /** StoreContentFeedbackRequest */
+        StoreContentFeedbackRequest: {
+            feedback_type: components["schemas"]["ContentFeedbackType"];
+            indicator_id?: number | null;
+            suggested_severity?: components["schemas"]["ContentSeverity"] | null;
+            description: string;
+            evidence_note?: string | null;
         };
         /** StoreDecisionRequest */
         StoreDecisionRequest: {
@@ -1705,6 +1974,12 @@ export interface components {
             is_active?: string;
             name?: string;
             description?: string;
+        };
+        /** UpdateContentFeedbackStatusRequest */
+        UpdateContentFeedbackStatusRequest: {
+            /** @enum {string} */
+            status: "reviewed" | "actioned" | "dismissed";
+            resolution_notes?: string | null;
         };
         /** UpdateDeveloperProfileRequest */
         UpdateDeveloperProfileRequest: {
@@ -2928,6 +3203,171 @@ export interface operations {
             };
         };
     };
+    "v1.admin.reports.index": {
+        parameters: {
+            query?: {
+                status?: "open" | "in_review" | "resolved" | "dismissed" | "all" | null;
+                target_type?: "game" | "community_rating" | "all" | null;
+                search?: string | null;
+                per_page?: number | null;
+                page?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CommunityReportResource"][];
+                        counts: {
+                            open: number;
+                            in_review: number;
+                            resolved: number;
+                            dismissed: number;
+                        };
+                        meta: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.admin.reports.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                communityReport: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveCommunityReportRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["CommunityReportResource"];
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to Admin RULE-06 self-moderation guard (COI_SELF_MODERATION_FORBIDDEN) or missing Admin role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Community report record not found (COMMUNITY_REPORT_NOT_FOUND). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Community report is closed or status transition is invalid (REPORT_ALREADY_CLOSED / INVALID_STATUS_TRANSITION). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.submissions.ai-result.show": {
         parameters: {
             query?: never;
@@ -3269,6 +3709,272 @@ export interface operations {
                     "application/json": {
                         message: string;
                         code?: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.games.feedback-context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: {
+                            game: {
+                                id: number;
+                                title: string;
+                                slug: string;
+                            };
+                            can_submit_feedback: boolean;
+                            feedback_conflict_code: string | null;
+                            feedback_conflict_reason: string | null;
+                            can_submit_report: boolean;
+                            report_conflict_code: string | null;
+                            report_conflict_reason: string | null;
+                            indicators: components["schemas"]["ClassificationIndicatorResource"][];
+                            recent_reviews: components["schemas"]["CommunityRatingResource"][];
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Public released game not found (PUBLIC_GAME_NOT_FOUND). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.games.content-feedback.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreContentFeedbackRequest"];
+            };
+        };
+        responses: {
+            /** @description Community content feedback submitted for Evaluator review. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["ContentFeedbackResource"];
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to RULE-06 COI guard (COI_SELF_FEEDBACK_FORBIDDEN / COI_EVALUATOR_CONFLICT_FORBIDDEN) or missing Player role (PLAYER_ROLE_REQUIRED). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Public released game not found (PUBLIC_GAME_NOT_FOUND). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Pending content feedback already exists for this game and indicator (FEEDBACK_ALREADY_PENDING). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.games.reports.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreCommunityReportRequest"];
+            };
+        };
+        responses: {
+            /** @description Community moderation report submitted for Administrator review. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["CommunityReportResource"];
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to self-review report (SELF_REPORT_FORBIDDEN) or missing Player role (PLAYER_ROLE_REQUIRED). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Public released game not found (PUBLIC_GAME_NOT_FOUND) or active target review missing (REPORTED_TARGET_NOT_FOUND). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Open moderation report already exists for this target (REPORT_ALREADY_OPEN). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
                     };
                 };
             };
@@ -5208,6 +5914,185 @@ export interface operations {
             };
         };
     };
+    "v1.evaluator.content-feedbacks.index": {
+        parameters: {
+            query?: {
+                status?: "pending" | "reviewed" | "actioned" | "dismissed" | "all" | null;
+                game_id?: number | null;
+                search?: string | null;
+                per_page?: number | null;
+                page?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `ContentFeedbackResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: (components["schemas"]["ContentFeedbackResource"] & Record<string, never>)[];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.evaluator.content-feedbacks.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contentFeedback: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateContentFeedbackStatusRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["ContentFeedbackResource"];
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to Evaluator RULE-06 COI guard (COI_SELF_REVIEW_FORBIDDEN) or missing Evaluator role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Content feedback record not found (CONTENT_FEEDBACK_NOT_FOUND). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Content feedback is closed or status transition is invalid (FEEDBACK_ALREADY_CLOSED / INVALID_STATUS_TRANSITION). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.evaluator.queue.index": {
         parameters: {
             query?: {
@@ -5938,6 +6823,85 @@ export interface operations {
                 };
             };
             /** @description Suspended accounts cannot reset passwords (ACCOUNT_SUSPENDED). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.player.activity.index": {
+        parameters: {
+            query?: {
+                tab?: "overview" | "ratings" | "feedbacks" | "reports" | null;
+                per_page?: number | null;
+                page?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: {
+                            tab: string;
+                            summary: {
+                                ratings_count: number;
+                                feedbacks_count: number;
+                                reports_count: number;
+                            };
+                            ratings: components["schemas"]["PlayerActivityRatingResource"][];
+                            feedbacks: components["schemas"]["ContentFeedbackResource"][];
+                            reports: components["schemas"]["CommunityReportResource"][];
+                            meta: {
+                                current_page: number;
+                                last_page: number;
+                                per_page: number;
+                                total: number;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated or revoked Sanctum Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Forbidden due to suspended account, unverified email, or insufficient role permissions. */
             403: {
                 headers: {
                     [name: string]: unknown;

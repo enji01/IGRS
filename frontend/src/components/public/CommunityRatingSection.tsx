@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Lock, LogIn, MessageSquareText, Star } from "lucide-react";
+import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Flag, Lock, LogIn, MessageSquareText, Star } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import {
@@ -392,12 +392,26 @@ export function CommunityRatingSection({
                   </div>
                 ) : null}
 
-                <div className="flex flex-wrap gap-2 border-t border-border-default pt-2.5 text-xs text-ink-muted tabular-nums">
-                  <span>Gameplay {item.gameplay_rating}/5</span>
-                  <span>Visual {item.visuals_rating}/5</span>
-                  <span>Audio {item.audio_rating}/5</span>
-                  <span>Cerita {item.story_rating}/5</span>
-                  <span>Nilai {item.value_rating}/5</span>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-default pt-2.5 text-xs text-ink-muted tabular-nums">
+                  <div className="flex flex-wrap gap-2">
+                    <span>Gameplay {item.gameplay_rating}/5</span>
+                    <span>Visual {item.visuals_rating}/5</span>
+                    <span>Audio {item.audio_rating}/5</span>
+                    <span>Cerita {item.story_rating}/5</span>
+                    <span>Nilai {item.value_rating}/5</span>
+                  </div>
+                  {!(
+                    ratingState.status === "resolved" &&
+                    ratingState.rating?.id === item.id
+                  ) ? (
+                    <Link
+                      href={`/games/${encodeURIComponent(slug)}/feedback?tab=report&target=review&ratingId=${item.id}`}
+                      className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 font-semibold text-ink-secondary transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary sm:min-h-10"
+                    >
+                      <Flag className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Laporkan Ulasan</span>
+                    </Link>
+                  ) : null}
                 </div>
               </article>
             ))}

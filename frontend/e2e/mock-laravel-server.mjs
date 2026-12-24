@@ -800,6 +800,10 @@ function createInitialState() {
     ],
     nextSubmissionId: 600,
     nextAssetId: 1000,
+    nextFeedbackId: 901,
+    nextReportId: 951,
+    contentFeedbacks: [],
+    communityReports: [],
     notifications: [
       {
         id: 9001,
@@ -3159,6 +3163,312 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, {
       message: "Community rating removed successfully.",
       data: { summary: buildRatingSummary(found.sub.game_id) },
+    });
+  }
+
+  const fbContextMatch = pathname.match(/^\/api\/v1\/games\/([^/]+)\/feedback-context$/);
+  if (req.method === "GET" && fbContextMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    const slug = decodeURIComponent(fbContextMatch[1]);
+    const found = findVisibleGameSubmission(slug);
+    if (!found) {
+      return sendJson(res, 404, { message: "Public game not found.", code: "PUBLIC_GAME_NOT_FOUND" });
+    }
+    const hasPlayerRole = hasRole(user, "player");
+    const isOwnGame = found.studio && found.studio.user_id === user.id;
+    const hasPendingFeedback = state.contentFeedbacks.some(
+      (f) => f.game_id === found.sub.game_id && f.user_id === user.id && (f.status === "pending" || f.status === "reviewed"),
+    );
+    const recentReviews = state.communityRatings.filter(
+      (r) => r.game_id === found.sub.game_id && !r.deleted_at && r.review_body,
+    );
+    return sendJson(res, 200, {
+      message: "Feedback context loaded.",
+      data: {
+        game: { id: found.sub.game_id, title: found.sub.title, slug: found.sub.slug },
+        can_submit_feedback: hasPlayerRole && !isOwnGame && !hasPendingFeedback,
+        feedback_conflict_code: !hasPlayerRole
+          ? "PLAYER_ROLE_REQUIRED"
+          : isOwnGame
+            ? "COI_SELF_FEEDBACK_FORBIDDEN"
+            : hasPendingFeedback
+              ? "FEEDBACK_ALREADY_PENDING"
+              : null,
+        feedback_conflict_reason: !hasPlayerRole
+          ? "Hanya pengguna dengan peran Player yang dapat mengirim masukan konten."
+          : isOwnGame
+            ? "Pemilik studio tidak dapat mengirim masukan untuk game miliknya."
+            : hasPendingFeedback
+              ? "Anda masih memiliki masukan konten aktif pada game ini."
+              : null,
+        can_submit_report: hasPlayerRole,
+        report_conflict_code: !hasPlayerRole ? "PLAYER_ROLE_REQUIRED" : null,
+        report_conflict_reason: !hasPlayerRole
+          ? "Hanya pengguna dengan peran Player yang dapat mengirim laporan komunitas."
+          : null,
+        indicators: state.classificationIndicators.filter((i) => i.is_active),
+        recent_reviews: recentReviews,
+      },
+    });
+  }
+
+  const postFeedbackMatch = pathname.match(/^\/api\/v1\/games\/([^/]+)\/content-feedback$/);
+  if (req.method === "POST" && postFeedbackMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    const slug = decodeURIComponent(postFeedbackMatch[1]);
+    const found = findVisibleGameSubmission(slug);
+    if (!found) {
+      return sendJson(res, 404, { message: "Public game not found.", code: "PUBLIC_GAME_NOT_FOUND" });
+    }
+    if (found.studio && found.studio.user_id === user.id) {
+      return sendJson(res, 403, { message: "Conflict of interest.", code: "COI_SELF_FEEDBACK_FORBIDDEN" });
+    }
+    const body = await readBody(req);
+    const nowIso = new Date().toISOString();
+    const indicator = body.indicator_id
+      ? state.classificationIndicators.find((i) => i.id === Number(body.indicator_id)) || null
+      : null;
+    const item = {
+      id: state.nextFeedbackId++,
+      game_id: found.sub.game_id,
+      user_id: user.id,
+      feedback_type: body.feedback_type || "other",
+      suggested_severity: body.suggested_severity ?? null,
+      description: String(body.description || "").trim(),
+      evidence_note: body.evidence_note ? String(body.evidence_note).trim() : null,
+      status: "pending",
+      resolution_notes: null,
+      reviewed_at: null,
+      created_at: nowIso,
+      updated_at: nowIso,
+      game: {
+        id: found.sub.game_id,
+        title: found.sub.title,
+        slug: found.sub.slug,
+        release_status: found.sub.release_status || "released",
+      },
+      game_version: { id: 1, version_number: found.sub.version_number || "1.0.0" },
+      indicator,
+      reporter: { id: user.id, full_name: user.full_name, username: user.username },
+      reviewer: null,
+    };
+    state.contentFeedbacks.push(item);
+    return sendJson(res, 201, {
+      message: "Masukan konten berhasil dikirim dan masuk ke antrean Evaluator.",
+      data: item,
+    });
+  }
+
+  const postReportMatch = pathname.match(/^\/api\/v1\/games\/([^/]+)\/reports$/);
+  if (req.method === "POST" && postReportMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    const slug = decodeURIComponent(postReportMatch[1]);
+    const found = findVisibleGameSubmission(slug);
+    if (!found) {
+      return sendJson(res, 404, { message: "Public game not found.", code: "PUBLIC_GAME_NOT_FOUND" });
+    }
+    const body = await readBody(req);
+    const targetType = body.target_type === "community_rating" ? "community_rating" : "game";
+    const targetId = targetType === "community_rating" ? Number(body.target_id) : found.sub.game_id;
+    let reportedRating = null;
+    if (targetType === "community_rating") {
+      reportedRating = state.communityRatings.find(
+        (r) => r.id === targetId && r.game_id === found.sub.game_id && !r.deleted_at,
+      ) || null;
+      if (!reportedRating) {
+        return sendJson(res, 404, { message: "Target review not found.", code: "REPORTED_TARGET_NOT_FOUND" });
+      }
+      if (reportedRating.user_id === user.id) {
+        return sendJson(res, 403, { message: "Cannot report own review.", code: "SELF_REPORT_FORBIDDEN" });
+      }
+    } else if (found.studio && found.studio.user_id === user.id) {
+      return sendJson(res, 403, { message: "Cannot report own game.", code: "COI_OWN_GAME_REPORT_FORBIDDEN" });
+    }
+    const nowIso = new Date().toISOString();
+    const report = {
+      id: state.nextReportId++,
+      game_id: found.sub.game_id,
+      user_id: user.id,
+      target_type: targetType,
+      target_id: targetId,
+      reason_category: body.reason_category || "other",
+      description: String(body.description || "").trim(),
+      status: "open",
+      action_taken: null,
+      resolution_notes: null,
+      resolved_at: null,
+      created_at: nowIso,
+      updated_at: nowIso,
+      game: {
+        id: found.sub.game_id,
+        title: found.sub.title,
+        slug: found.sub.slug,
+        release_status: found.sub.release_status || "released",
+      },
+      reporter: { id: user.id, full_name: user.full_name, username: user.username },
+      resolver: null,
+      reported_rating: reportedRating,
+    };
+    state.communityReports.push(report);
+    return sendJson(res, 201, {
+      message: "Laporan komunitas berhasil dikirim.",
+      data: report,
+    });
+  }
+
+  if (req.method === "GET" && pathname === "/api/v1/player/activity") {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    const tab = reqUrl.searchParams.get("tab") || "overview";
+    const myRatings = state.communityRatings
+      .filter((r) => r.user_id === user.id && !r.deleted_at)
+      .map((r) => {
+        const sub = state.submissions.find((s) => s.game_id === r.game_id);
+        return {
+          ...r,
+          game: sub
+            ? { id: sub.game_id, title: sub.title, slug: sub.slug, release_status: "released" }
+            : null,
+        };
+      });
+    const myFeedbacks = state.contentFeedbacks.filter((f) => f.user_id === user.id);
+    const myReports = state.communityReports
+      .filter((rep) => rep.user_id === user.id)
+      .map((rep) => {
+        if (rep.target_type !== "community_rating") return rep;
+        const rating = state.communityRatings.find((r) => r.id === rep.target_id && !r.deleted_at) || null;
+        return { ...rep, reported_rating: rating };
+      });
+    return sendJson(res, 200, {
+      message: "Player activity retrieved.",
+      data: {
+        tab,
+        summary: {
+          ratings_count: myRatings.length,
+          feedbacks_count: myFeedbacks.length,
+          reports_count: myReports.length,
+        },
+        ratings: tab === "overview" || tab === "ratings" ? myRatings : [],
+        feedbacks: tab === "overview" || tab === "feedbacks" ? myFeedbacks : [],
+        reports: tab === "overview" || tab === "reports" ? myReports : [],
+        meta: tab === "overview" ? null : { current_page: 1, last_page: 1, per_page: 10, total: 1 },
+      },
+    });
+  }
+
+  if (req.method === "GET" && pathname === "/api/v1/evaluator/content-feedbacks") {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    if (!hasRole(user, "evaluator")) {
+      return sendJson(res, 403, { message: "Evaluator role required.", code: "INSUFFICIENT_ROLE" });
+    }
+    const status = reqUrl.searchParams.get("status") || "all";
+    const search = (reqUrl.searchParams.get("search") || "").trim().toLowerCase();
+    const rows = state.contentFeedbacks.filter((f) => {
+      if (status !== "all" && f.status !== status) return false;
+      if (search && !`${f.game?.title ?? ""} ${f.description}`.toLowerCase().includes(search)) return false;
+      return true;
+    });
+    return sendJson(res, 200, {
+      data: rows,
+      meta: { current_page: 1, last_page: 1, per_page: 15, total: rows.length },
+    });
+  }
+
+  const evalFeedbackPatchMatch = pathname.match(/^\/api\/v1\/evaluator\/content-feedbacks\/(\d+)$/);
+  if (req.method === "PATCH" && evalFeedbackPatchMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    if (!hasRole(user, "evaluator")) {
+      return sendJson(res, 403, { message: "Evaluator role required.", code: "INSUFFICIENT_ROLE" });
+    }
+    const fb = state.contentFeedbacks.find((f) => f.id === Number(evalFeedbackPatchMatch[1]));
+    if (!fb) {
+      return sendJson(res, 404, { message: "Feedback not found." });
+    }
+    const body = await readBody(req);
+    const nowIso = new Date().toISOString();
+    fb.status = body.status;
+    fb.resolution_notes = body.resolution_notes ?? null;
+    fb.reviewed_at = nowIso;
+    fb.updated_at = nowIso;
+    fb.reviewer = { id: user.id, full_name: user.full_name, username: user.username };
+    return sendJson(res, 200, {
+      message: "Masukan konten berhasil diperbarui.",
+      data: fb,
+    });
+  }
+
+  if (req.method === "GET" && pathname === "/api/v1/admin/reports") {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    if (!hasRole(user, "admin")) {
+      return sendJson(res, 403, { message: "Admin role required.", code: "INSUFFICIENT_ROLE" });
+    }
+    const status = reqUrl.searchParams.get("status") || "all";
+    const targetType = reqUrl.searchParams.get("target_type") || "all";
+    const search = (reqUrl.searchParams.get("search") || "").trim().toLowerCase();
+    const counts = {
+      open: state.communityReports.filter((r) => r.status === "open").length,
+      in_review: state.communityReports.filter((r) => r.status === "in_review").length,
+      resolved: state.communityReports.filter((r) => r.status === "resolved").length,
+      dismissed: state.communityReports.filter((r) => r.status === "dismissed").length,
+    };
+    const rows = state.communityReports
+      .filter((r) => {
+        if (status !== "all" && r.status !== status) return false;
+        if (targetType !== "all" && r.target_type !== targetType) return false;
+        if (search && !`${r.game?.title ?? ""} ${r.description}`.toLowerCase().includes(search)) return false;
+        return true;
+      })
+      .map((rep) => {
+        if (rep.target_type !== "community_rating") return rep;
+        const rating = state.communityRatings.find((r) => r.id === rep.target_id && !r.deleted_at) || null;
+        return { ...rep, reported_rating: rating };
+      });
+    return sendJson(res, 200, {
+      data: rows,
+      counts,
+      meta: { current_page: 1, last_page: 1, per_page: 15, total: rows.length },
+    });
+  }
+
+  const adminReportPatchMatch = pathname.match(/^\/api\/v1\/admin\/reports\/(\d+)$/);
+  if (req.method === "PATCH" && adminReportPatchMatch) {
+    const user = resolveBearerUser(req);
+    if (!requireActiveVerified(res, user)) return;
+    if (!hasRole(user, "admin")) {
+      return sendJson(res, 403, { message: "Admin role required.", code: "INSUFFICIENT_ROLE" });
+    }
+    const rep = state.communityReports.find((r) => r.id === Number(adminReportPatchMatch[1]));
+    if (!rep) {
+      return sendJson(res, 404, { message: "Report not found." });
+    }
+    const body = await readBody(req);
+    const nowIso = new Date().toISOString();
+    rep.status = body.status;
+    rep.resolution_notes = body.resolution_notes ?? null;
+    rep.updated_at = nowIso;
+    if (body.status === "resolved" || body.status === "dismissed") {
+      rep.resolved_at = nowIso;
+      rep.resolver = { id: user.id, full_name: user.full_name, username: user.username };
+    }
+    if (body.remove_reported_review === true && rep.target_type === "community_rating") {
+      const targetRating = state.communityRatings.find((r) => r.id === rep.target_id);
+      if (targetRating) {
+        targetRating.deleted_at = nowIso;
+      }
+      rep.action_taken = "review_removed";
+      rep.reported_rating = null;
+    } else if (body.action_taken) {
+      rep.action_taken = body.action_taken;
+    }
+    return sendJson(res, 200, {
+      message: "Laporan komunitas berhasil diperbarui.",
+      data: rep,
     });
   }
 

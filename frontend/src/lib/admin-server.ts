@@ -10,6 +10,11 @@ import type {
   AdminSettingsData,
   AdminUsersListResponse,
 } from "@/lib/validators/admin-governance";
+import {
+  adminReportsQuerySchema,
+  sanitizeAdminReportsPayload,
+  type AdminReportsResponse,
+} from "@/lib/validators/community-feedback";
 
 export type AdminSessionGateResult =
   | { status: "unauthenticated" }
@@ -190,5 +195,70 @@ export async function fetchAdminAuditLogsPageState(): Promise<
   return mapAdminUpstreamFailure(
     upstream,
     "Gagal memuat catatan audit log dari server.",
+  );
+}
+
+export async function fetchAdminReportsPageState(
+  rawSearchParams: Record<string, string | string[] | undefined> = {},
+): Promise<AdminPageResult<{ reports: AdminReportsResponse; initialStatus: string }>> {
+  const ctx = await resolveAdminPageSession();
+  if (ctx.status !== "ok") return ctx;
+
+  const parsedFilters = adminReportsQuerySchema.safeParse({
+    status: Array.isArray(rawSearchParams.status)
+      ? rawSearchParams.status[0]
+      : rawSearchParams.status,
+    target_type: Array.isArray(rawSearchParams.target_type)
+      ? rawSearchParams.target_type[0]
+      : rawSearchParams.target_type,
+    search: Array.isArray(rawSearchParams.search)
+      ? rawSearchParams.search[0]
+      : rawSearchParams.search,
+    page: Array.isArray(rawSearchParams.page)
+      ? rawSearchParams.page[0]
+      : rawSearchParams.page,
+    per_page: Array.isArray(rawSearchParams.per_page)
+      ? rawSearchParams.per_page[0]
+      : rawSearchParams.per_page,
+  });
+
+  const filters = parsedFilters.success
+    ? parsedFilters.data
+    : {
+        status: "all" as const,
+        target_type: "all" as const,
+        page: 1,
+        per_page: 15,
+        search: undefined,
+      };
+
+  const query = new URLSearchParams();
+  query.set("status", filters.status);
+  query.set("target_type", filters.target_type);
+  if (filters.search) {
+    query.set("search", filters.search);
+  }
+  query.set("page", String(filters.page));
+  query.set("per_page", String(filters.per_page));
+
+  const upstream = await callLaravelApi<
+    Record<string, unknown> & { message?: string; code?: string }
+  >(`/api/v1/admin/reports?${query.toString()}`, {
+    method: "GET",
+    token: ctx.token,
+  });
+
+  if (upstream.ok && upstream.data) {
+    return {
+      status: "ready",
+      currentAdminId: ctx.currentAdminId,
+      reports: sanitizeAdminReportsPayload(upstream.data),
+      initialStatus: filters.status,
+    };
+  }
+
+  return mapAdminUpstreamFailure(
+    upstream,
+    "Gagal memuat antrean laporan komunitas dari server.",
   );
 }

@@ -134,6 +134,36 @@ export function getNotificationEventMeta(eventType: string): {
         label: "Verifikasi Studio",
         badgeClass: "border-border-default bg-subtle text-ink-secondary",
       };
+    case "content_feedback_submitted":
+      return {
+        label: "Masukan Konten Baru",
+        badgeClass:
+          "border-state-info/30 bg-state-info-bg text-state-info",
+      };
+    case "content_feedback_updated":
+      return {
+        label: "Tindak Lanjut Masukan",
+        badgeClass:
+          "border-state-success/30 bg-state-success-bg text-state-success",
+      };
+    case "community_report_submitted":
+      return {
+        label: "Laporan Komunitas",
+        badgeClass:
+          "border-state-warning/30 bg-state-warning-bg text-state-warning",
+      };
+    case "community_report_resolved":
+      return {
+        label: "Moderasi Laporan",
+        badgeClass:
+          "border-state-success/30 bg-state-success-bg text-state-success",
+      };
+    case "community_rating_moderated":
+      return {
+        label: "Moderasi Ulasan",
+        badgeClass:
+          "border-state-danger/30 bg-state-danger-bg text-state-danger",
+      };
     default:
       return {
         label: "Notifikasi Sistem",

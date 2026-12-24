@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Building2,
   Calendar,
+  Flag,
   Gamepad2,
   Globe,
   History,
@@ -326,6 +327,16 @@ export function GameDetailView({
                   </Link>
                 </p>
               </div>
+            </div>
+
+            <div className="border-t border-border-default pt-3">
+              <Link
+                href={`/games/${encodeURIComponent(game.slug)}/feedback`}
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border-default bg-canvas px-4 text-xs font-semibold text-ink transition-colors hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary sm:min-h-10"
+              >
+                <Flag className="h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
+                <span>Kirim Masukan Konten / Laporkan Game</span>
+              </Link>
             </div>
           </div>
         </aside>
