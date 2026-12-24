@@ -5,6 +5,11 @@ import type { SessionInvalidReason } from "@/lib/developer-server";
 import { callLaravelApi } from "@/lib/laravel-client";
 import { getCurrentUserSession } from "@/lib/session";
 import {
+  evaluatorContentFeedbacksQuerySchema,
+  sanitizeEvaluatorFeedbacksPayload,
+  type EvaluatorContentFeedbacksResponse,
+} from "@/lib/validators/community-feedback";
+import {
   normalizeQueueSearchParams,
   type EvaluatorQueueFilters,
   type EvaluatorQueueResponse,
@@ -253,9 +258,122 @@ export async function fetchEvaluatorWorkbenchState(
   return {
     status: "ready",
     currentUserId: session.user.id,
-    bundle: {
+      bundle: {
       ...rawBundle,
       submission: rewriteSubmissionAssetUrls(rawBundle.submission),
     },
+  };
+}
+
+export type EvaluatorFeedbackPageResult =
+  | { status: "unauthenticated" }
+  | { status: "invalid"; reason: SessionInvalidReason }
+  | { status: "forbidden"; message?: string }
+  | { status: "error"; message: string }
+  | {
+      status: "ready";
+      currentUserId: number;
+      feedbacks: EvaluatorContentFeedbacksResponse;
+      initialStatus: string;
+    };
+
+export async function fetchEvaluatorContentFeedbacksPageState(
+  rawSearchParams: Record<string, string | string[] | undefined>,
+): Promise<EvaluatorFeedbackPageResult> {
+  const session = await getCurrentUserSession();
+
+  if (session.status === "unauthenticated") {
+    return { status: "unauthenticated" };
+  }
+  if (session.status === "invalid") {
+    return { status: "invalid", reason: session.reason };
+  }
+  if (session.status === "error") {
+    return {
+      status: "error",
+      message: "Gagal memuat sesi pengguna. Silakan muat ulang halaman.",
+    };
+  }
+
+  if (!userHasEvaluatorRole(session.user.roles)) {
+    return {
+      status: "forbidden",
+      message:
+        "Halaman tindak lanjut masukan konten hanya dapat diakses oleh Evaluator terotorisasi.",
+    };
+  }
+
+  const cookieStore = await cookies();
+  const token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
+  if (!token) {
+    return { status: "unauthenticated" };
+  }
+
+  const parsedFilters = evaluatorContentFeedbacksQuerySchema.safeParse({
+    status: Array.isArray(rawSearchParams.status)
+      ? rawSearchParams.status[0]
+      : rawSearchParams.status,
+    search: Array.isArray(rawSearchParams.search)
+      ? rawSearchParams.search[0]
+      : rawSearchParams.search,
+    page: Array.isArray(rawSearchParams.page)
+      ? rawSearchParams.page[0]
+      : rawSearchParams.page,
+    per_page: Array.isArray(rawSearchParams.per_page)
+      ? rawSearchParams.per_page[0]
+      : rawSearchParams.per_page,
+  });
+
+  const filters = parsedFilters.success
+    ? parsedFilters.data
+    : { status: "all" as const, page: 1, per_page: 15, search: undefined };
+
+  const query = new URLSearchParams();
+  query.set("status", filters.status);
+  if (filters.search) {
+    query.set("search", filters.search);
+  }
+  query.set("page", String(filters.page));
+  query.set("per_page", String(filters.per_page));
+
+  const upstream = await callLaravelApi<
+    Record<string, unknown> & { message?: string; code?: string }
+  >(`/api/v1/evaluator/content-feedbacks?${query.toString()}`, {
+    method: "GET",
+    token,
+  });
+
+  if (!upstream.ok || !upstream.data) {
+    if (upstream.status === 401) {
+      return { status: "invalid", reason: "expired" };
+    }
+    if (upstream.status === 403) {
+      const code = upstream.data?.code;
+      if (isSessionInvalidationCode(code)) {
+        return {
+          status: "invalid",
+          reason: mapInvalidAccountReason(code),
+        };
+      }
+      return {
+        status: "forbidden",
+        message:
+          upstream.data?.message ??
+          "Anda tidak memiliki izin Evaluator untuk meninjau masukan konten.",
+      };
+    }
+    return {
+      status: "error",
+      message:
+        upstream.data?.message ??
+        "Gagal memuat daftar masukan konten dari server.",
+    };
+  }
+
+  return {
+    status: "ready",
+    currentUserId: session.user.id,
+    feedbacks: sanitizeEvaluatorFeedbacksPayload(upstream.data),
+    initialStatus: filters.status,
   };
 }
