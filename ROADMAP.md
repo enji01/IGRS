@@ -60,7 +60,7 @@
 - [x] **E3-S3** `[P]` *(Depends: E3-S2)* **[Covers: FR-17, RULE-01, RULE-06, RULE-11, RULE-12]** — Alur *Community Content Feedback* & *Report Game/Review* (`/games/[slug]/feedback`), Hub Aktivitas Player (`/dashboard`), tinjauan *Content Feedback* di Evaluator (`/evaluator`), dan Antrean Moderasi Laporan di Admin (`/admin/reports`) — *(Prasasti: `docs/epics/epic-03-community-feedback-moderation.md`)*.
   - [x] **E3-S3a** Backend DB `content_feedbacks` & `community_reports`, Player Activity & Moderation APIs + OpenAPI Contract (Issue #41)
   - [x] **E3-S3b** Frontend Next.js `/games/[slug]/feedback`, Player Activity Hub (`/dashboard`), Evaluator Content Feedback (`/evaluator`), & Admin Moderation (`/admin/reports`) + BFF Layer (Issue #43)
-- [ ] **E3-S4** *(Depends: E3-S3)* **[Covers: FR-18, RULE-01, RULE-05, RULE-10, RULE-11]** — Verifikasi *end-to-end*, Audit Keamanan (*RBAC, Private Storage, Soft Delete*), Uji Visual Playwright multi-viewport (`1280×680` & `375×667`), dan kesiapan rilis portofolio (`/ship`).
+- [x] **E3-S4** *(Depends: E3-S3)* **[Covers: FR-18, RULE-01, RULE-05, RULE-10, RULE-11]** — Verifikasi *end-to-end*, Audit Keamanan (*RBAC, Private Storage, Soft Delete*), Uji Visual Playwright multi-viewport (`1280×680` & `375×667`), dan kesiapan rilis portofolio (`/ship`) (Issue #45).
 - **🏁 Checkpoint Demo Epik 3:** Seluruh platform IGRS (~23 rute terpadu) siap didemokan dan diuji penuh bersama teman-teman dari halaman publik, komunitas, developer, evaluator, hingga administrator.
 
 ---
