@@ -271,12 +271,16 @@ class AppServiceProvider extends ServiceProvider
                     'api.v1.developer.submissions.assets.store',
                     'api.v1.developer.submissions.revisions.store',
                     'api.v1.admin.settings.indicators.store',
+                    'api.v1.games.content-feedback.store',
+                    'api.v1.games.reports.store',
                 ], true) && is_array($operation->responses)) {
                     $description201 = match ($routeName) {
                         'api.v1.developer.games.store' => 'Game metadata, initial v1.0.0 version, and Draft submission created.',
                         'api.v1.developer.games.versions.store' => 'New game version (Minor Patch or Content Update) and Draft submission created.',
                         'api.v1.developer.submissions.revisions.store' => 'Editable Draft revision attempt created from revision_required parent.',
                         'api.v1.admin.settings.indicators.store' => 'Classification indicator registered in IGRS master settings.',
+                        'api.v1.games.content-feedback.store' => 'Community content feedback submitted for Evaluator review.',
+                        'api.v1.games.reports.store' => 'Community moderation report submitted for Administrator review.',
                         default => 'Private submission asset uploaded and persisted.',
                     };
                     foreach ($operation->responses as $response) {
@@ -317,14 +321,22 @@ class AppServiceProvider extends ServiceProvider
                     'api.v1.games.community-rating.me',
                     'api.v1.games.community-rating.upsert',
                     'api.v1.games.community-rating.destroy',
+                    'api.v1.games.feedback-context',
+                    'api.v1.games.content-feedback.store',
+                    'api.v1.games.reports.store',
+                    'api.v1.evaluator.content-feedbacks.update',
+                    'api.v1.admin.reports.update',
                 ], true)) {
                     $description404 = match ($routeName) {
                         'api.v1.admin.users.destroy', 'api.v1.admin.users.restore' => 'Target user account not found or already archived (USER_NOT_FOUND).',
                         'api.v1.admin.settings.categories.update' => 'IGRS classification category not found.',
                         'api.v1.admin.settings.indicators.update' => 'Classification indicator not found (INDICATOR_NOT_FOUND).',
                         'api.v1.notifications.read' => 'Notification record not found.',
+                        'api.v1.evaluator.content-feedbacks.update' => 'Content feedback record not found (CONTENT_FEEDBACK_NOT_FOUND).',
+                        'api.v1.admin.reports.update' => 'Community report record not found (COMMUNITY_REPORT_NOT_FOUND).',
+                        'api.v1.games.reports.store' => 'Public released game not found (PUBLIC_GAME_NOT_FOUND) or active target review missing (REPORTED_TARGET_NOT_FOUND).',
                         'api.v1.games.community-rating.destroy' => 'Public game not found (PUBLIC_GAME_NOT_FOUND) or active user rating missing (COMMUNITY_RATING_NOT_FOUND).',
-                        'api.v1.public.games.show', 'api.v1.public.games.reviews', 'api.v1.games.community-rating.me', 'api.v1.games.community-rating.upsert' => 'Public released game not found (PUBLIC_GAME_NOT_FOUND).',
+                        'api.v1.public.games.show', 'api.v1.public.games.reviews', 'api.v1.games.community-rating.me', 'api.v1.games.community-rating.upsert', 'api.v1.games.feedback-context', 'api.v1.games.content-feedback.store' => 'Public released game not found (PUBLIC_GAME_NOT_FOUND).',
                         default => 'Game, submission, or scoped asset record not found.',
                     };
 
@@ -351,10 +363,18 @@ class AppServiceProvider extends ServiceProvider
                     'api.v1.evaluator.reviews.decision.store',
                     'api.v1.admin.settings.indicators.update',
                     'api.v1.admin.users.restore',
+                    'api.v1.games.content-feedback.store',
+                    'api.v1.games.reports.store',
+                    'api.v1.evaluator.content-feedbacks.update',
+                    'api.v1.admin.reports.update',
                 ], true)) {
                     $description409 = match ($routeName) {
                         'api.v1.admin.settings.indicators.update' => 'Cannot deactivate the last active classification indicator (CANNOT_DEACTIVATE_LAST_INDICATOR).',
                         'api.v1.admin.users.restore' => 'Target user account is not archived (USER_NOT_ARCHIVED).',
+                        'api.v1.games.content-feedback.store' => 'Pending content feedback already exists for this game and indicator (FEEDBACK_ALREADY_PENDING).',
+                        'api.v1.games.reports.store' => 'Open moderation report already exists for this target (REPORT_ALREADY_OPEN).',
+                        'api.v1.evaluator.content-feedbacks.update' => 'Content feedback is closed or status transition is invalid (FEEDBACK_ALREADY_CLOSED / INVALID_STATUS_TRANSITION).',
+                        'api.v1.admin.reports.update' => 'Community report is closed or status transition is invalid (REPORT_ALREADY_CLOSED / INVALID_STATUS_TRANSITION).',
                         default => 'Workflow state conflict (SUBMISSION_LOCKED, PUBLISHED_GAME_TITLE_LOCKED, ACTIVE_SUBMISSION_IN_PROGRESS, REVISION_ALREADY_EXISTS, GAME_NOT_CLASSIFIED, MINOR_PATCH_REQUIRES_APPROVED_VERSION, DRAFT_DELETE_FORBIDDEN, ASSET_LIMIT_REACHED, ASSET_SOURCE_MISSING, AI_RETRY_LIMIT_REACHED, EVALUATION_CLAIMED_BY_OTHER, SUBMISSION_NOT_UNDER_EVALUATION, or INVALID_STATUS_TRANSITION).',
                     };
 
@@ -472,13 +492,19 @@ class AppServiceProvider extends ServiceProvider
                 if ($hasRbacOrVerified || in_array($routeName, [
                     'api.v1.games.community-rating.upsert',
                     'api.v1.games.community-rating.destroy',
+                    'api.v1.games.content-feedback.store',
+                    'api.v1.games.reports.store',
+                    'api.v1.evaluator.content-feedbacks.update',
+                    'api.v1.admin.reports.update',
                 ], true)) {
-                    $description403 = in_array($routeName, [
-                        'api.v1.games.community-rating.upsert',
-                        'api.v1.games.community-rating.destroy',
-                    ], true)
-                        ? 'Forbidden due to RULE-06 COI guard (COI_SELF_RATING_FORBIDDEN / COI_EVALUATOR_CONFLICT_FORBIDDEN) or missing Player role (PLAYER_ROLE_REQUIRED).'
-                        : 'Forbidden due to suspended account, unverified email, or insufficient role permissions.';
+                    $description403 = match ($routeName) {
+                        'api.v1.games.community-rating.upsert', 'api.v1.games.community-rating.destroy' => 'Forbidden due to RULE-06 COI guard (COI_SELF_RATING_FORBIDDEN / COI_EVALUATOR_CONFLICT_FORBIDDEN) or missing Player role (PLAYER_ROLE_REQUIRED).',
+                        'api.v1.games.content-feedback.store' => 'Forbidden due to RULE-06 COI guard (COI_SELF_FEEDBACK_FORBIDDEN / COI_EVALUATOR_CONFLICT_FORBIDDEN) or missing Player role (PLAYER_ROLE_REQUIRED).',
+                        'api.v1.games.reports.store' => 'Forbidden due to self-review report (SELF_REPORT_FORBIDDEN) or missing Player role (PLAYER_ROLE_REQUIRED).',
+                        'api.v1.evaluator.content-feedbacks.update' => 'Forbidden due to Evaluator RULE-06 COI guard (COI_SELF_REVIEW_FORBIDDEN) or missing Evaluator role.',
+                        'api.v1.admin.reports.update' => 'Forbidden due to Admin RULE-06 self-moderation guard (COI_SELF_MODERATION_FORBIDDEN) or missing Admin role.',
+                        default => 'Forbidden due to suspended account, unverified email, or insufficient role permissions.',
+                    };
 
                     $operation->addResponse(
                         OpenApiResponse::make(403)

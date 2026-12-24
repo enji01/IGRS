@@ -67,4 +67,14 @@ class Game extends Model
     {
         return $this->hasMany(CommunityRating::class);
     }
+
+    public function contentFeedbacks(): HasMany
+    {
+        return $this->hasMany(ContentFeedback::class);
+    }
+
+    public function communityReports(): HasMany
+    {
+        return $this->hasMany(CommunityReport::class);
+    }
 }

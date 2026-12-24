@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\Admin\AdminDeveloperVerificationController;
 use App\Http\Controllers\Api\V1\Admin\AdminGovernanceController;
+use App\Http\Controllers\Api\V1\Admin\AdminReportController;
 use App\Http\Controllers\Api\V1\Admin\AdminSettingsController;
 use App\Http\Controllers\Api\V1\Admin\AdminUserController;
 use App\Http\Controllers\Api\V1\AiResultController;
@@ -9,14 +10,17 @@ use App\Http\Controllers\Api\V1\AssetStreamController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
 use App\Http\Controllers\Api\V1\Auth\VerificationController;
+use App\Http\Controllers\Api\V1\CommunityFeedbackController;
 use App\Http\Controllers\Api\V1\CommunityRatingController;
 use App\Http\Controllers\Api\V1\Developer\DeveloperAssetController;
 use App\Http\Controllers\Api\V1\Developer\DeveloperGameController;
 use App\Http\Controllers\Api\V1\Developer\DeveloperProfileController;
 use App\Http\Controllers\Api\V1\Developer\DeveloperSubmissionController;
 use App\Http\Controllers\Api\V1\Developer\TaxonomyController;
+use App\Http\Controllers\Api\V1\Evaluator\EvaluatorFeedbackController;
 use App\Http\Controllers\Api\V1\Evaluator\EvaluatorReviewController;
 use App\Http\Controllers\Api\V1\NotificationController;
+use App\Http\Controllers\Api\V1\PlayerActivityController;
 use App\Http\Controllers\Api\V1\Profile\ProfileController;
 use App\Http\Controllers\Api\V1\PublicCatalogController;
 use App\Models\Game;
@@ -51,18 +55,31 @@ Route::prefix('v1')->group(function (): void {
                 ->name('api.v1.public.assets.stream');
         });
 
-    Route::prefix('games/{slug}/community-rating')
+    Route::prefix('games/{slug}')
         ->middleware(['auth:sanctum', 'active_verified', 'throttle:api-authenticated'])
         ->group(function (): void {
-            Route::get('/me', [CommunityRatingController::class, 'me'])
+            Route::get('/community-rating/me', [CommunityRatingController::class, 'me'])
                 ->name('api.v1.games.community-rating.me');
 
-            Route::put('/', [CommunityRatingController::class, 'upsert'])
+            Route::put('/community-rating', [CommunityRatingController::class, 'upsert'])
                 ->name('api.v1.games.community-rating.upsert');
 
-            Route::delete('/', [CommunityRatingController::class, 'destroy'])
+            Route::delete('/community-rating', [CommunityRatingController::class, 'destroy'])
                 ->name('api.v1.games.community-rating.destroy');
+
+            Route::get('/feedback-context', [CommunityFeedbackController::class, 'context'])
+                ->name('api.v1.games.feedback-context');
+
+            Route::post('/content-feedback', [CommunityFeedbackController::class, 'storeFeedback'])
+                ->name('api.v1.games.content-feedback.store');
+
+            Route::post('/reports', [CommunityFeedbackController::class, 'storeReport'])
+                ->name('api.v1.games.reports.store');
         });
+
+    Route::get('/player/activity', [PlayerActivityController::class, 'index'])
+        ->middleware(['auth:sanctum', 'active_verified', 'throttle:api-authenticated'])
+        ->name('api.v1.player.activity.index');
 
     Route::prefix('auth')->group(function (): void {
         Route::post('/register', [AuthController::class, 'register'])
@@ -235,6 +252,13 @@ Route::prefix('v1')->group(function (): void {
             Route::get('/queue', [EvaluatorReviewController::class, 'queue'])
                 ->name('api.v1.evaluator.queue.index');
 
+            Route::get('/content-feedbacks', [EvaluatorFeedbackController::class, 'index'])
+                ->name('api.v1.evaluator.content-feedbacks.index');
+
+            Route::patch('/content-feedbacks/{contentFeedback}', [EvaluatorFeedbackController::class, 'update'])
+                ->whereNumber('contentFeedback')
+                ->name('api.v1.evaluator.content-feedbacks.update');
+
             Route::prefix('reviews/{submission}')
                 ->whereNumber('submission')
                 ->group(function (): void {
@@ -294,6 +318,13 @@ Route::prefix('v1')->group(function (): void {
 
             Route::get('/audit-logs', [AdminGovernanceController::class, 'auditLogs'])
                 ->name('api.v1.admin.audit-logs.index');
+
+            Route::get('/reports', [AdminReportController::class, 'index'])
+                ->name('api.v1.admin.reports.index');
+
+            Route::patch('/reports/{communityReport}', [AdminReportController::class, 'update'])
+                ->whereNumber('communityReport')
+                ->name('api.v1.admin.reports.update');
 
             Route::prefix('settings')->group(function (): void {
                 Route::get('/', [AdminSettingsController::class, 'index'])

@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Enums\AccountStatus;
+use App\Enums\CommunityReportTargetType;
 use App\Models\CommunityRating;
+use App\Models\CommunityReport;
 use App\Models\Evaluation;
 use App\Models\Game;
 use App\Models\RatingDecision;
@@ -128,6 +130,20 @@ class CommunityRatingService
             ->with('user:id,full_name,username,profile_picture,account_status')
             ->first();
 
+        if ($conflict === null && ! $rating instanceof CommunityRating) {
+            $trashedRatingId = CommunityRating::onlyTrashed()
+                ->where('game_id', $game->id)
+                ->where('user_id', $actor->id)
+                ->value('id');
+
+            if ($trashedRatingId !== null && $this->wasRatingRemovedByModerator((int) $trashedRatingId)) {
+                $conflict = [
+                    'code' => 'MODERATED_RATING_RESTORE_FORBIDDEN',
+                    'message' => 'Your review on this game was removed by a moderator and cannot be restored.',
+                ];
+            }
+        }
+
         return [
             'can_rate' => $conflict === null,
             'conflict_code' => $conflict['code'] ?? null,
@@ -198,6 +214,13 @@ class CommunityRatingService
 
             if ($rating instanceof CommunityRating) {
                 $wasTrashed = $rating->trashed();
+                if ($wasTrashed && $this->wasRatingRemovedByModerator((int) $rating->id)) {
+                    throw new HttpResponseException(response()->json([
+                        'message' => 'Your review on this game was removed by a moderator and cannot be restored.',
+                        'code' => 'MODERATED_RATING_RESTORE_FORBIDDEN',
+                    ], Response::HTTP_FORBIDDEN));
+                }
+
                 $oldValues = [
                     'gameplay_rating' => $rating->gameplay_rating,
                     'visuals_rating' => $rating->visuals_rating,
@@ -355,7 +378,7 @@ class CommunityRatingService
         });
     }
 
-    private function lockActiveVerifiedUserOrFail(int $userId): User
+    public function lockActiveVerifiedUserOrFail(int $userId): User
     {
         $lockedUser = User::withTrashed()
             ->with('roles:id,slug')
@@ -370,7 +393,7 @@ class CommunityRatingService
             || $lockedUser->email_verified_at === null
         ) {
             throw new HttpResponseException(response()->json([
-                'message' => 'Account must be active and verified to manage community ratings.',
+                'message' => 'Account must be active and verified to perform this community action.',
                 'code' => 'ACCOUNT_UNAVAILABLE',
             ], Response::HTTP_FORBIDDEN));
         }
@@ -378,17 +401,44 @@ class CommunityRatingService
         return $lockedUser;
     }
 
+    private function wasRatingRemovedByModerator(int $ratingId): bool
+    {
+        return CommunityReport::query()
+            ->where('target_type', CommunityReportTargetType::CommunityRating->value)
+            ->where('target_id', $ratingId)
+            ->where('action_taken', 'review_removed')
+            ->exists();
+    }
+
     /**
-     * Evaluate RULE-06 role & conflict-of-interest boundaries deterministically.
+     * Evaluate RULE-06 role & conflict-of-interest boundaries deterministically across ratings and feedback.
      *
      * @return ?array{code: string, message: string}
      */
-    private function evaluateEligibilityConflict(Game $game, User $actor): ?array
-    {
+    public function resolveGameInteractionConflict(
+        Game $game,
+        User $actor,
+        string $context = 'rating',
+    ): ?array {
+        return $this->evaluateEligibilityConflict($game, $actor, $context);
+    }
+
+    /**
+     * @return ?array{code: string, message: string}
+     */
+    private function evaluateEligibilityConflict(
+        Game $game,
+        User $actor,
+        string $context = 'rating',
+    ): ?array {
+        $isFeedback = $context === 'feedback';
+
         if (! $actor->hasRole('player')) {
             return [
                 'code' => 'PLAYER_ROLE_REQUIRED',
-                'message' => 'Only accounts with the Player role may submit community ratings.',
+                'message' => $isFeedback
+                    ? 'Only accounts with the Player role may submit community content feedback.'
+                    : 'Only accounts with the Player role may submit community ratings.',
             ];
         }
 
@@ -404,8 +454,10 @@ class CommunityRatingService
 
         if ($isStudioOwner || $isSubmitter) {
             return [
-                'code' => 'COI_SELF_RATING_FORBIDDEN',
-                'message' => 'Developers cannot rate or review their own studio games (RULE-06).',
+                'code' => $isFeedback ? 'COI_SELF_FEEDBACK_FORBIDDEN' : 'COI_SELF_RATING_FORBIDDEN',
+                'message' => $isFeedback
+                    ? 'Developers cannot submit community content feedback on their own studio games (RULE-06).'
+                    : 'Developers cannot rate or review their own studio games (RULE-06).',
             ];
         }
 
@@ -430,7 +482,9 @@ class CommunityRatingService
         if ($hasEvaluationHistory || $hasDecisionHistory) {
             return [
                 'code' => 'COI_EVALUATOR_CONFLICT_FORBIDDEN',
-                'message' => 'Evaluators cannot submit community ratings on games they evaluated (RULE-06).',
+                'message' => $isFeedback
+                    ? 'Evaluators cannot submit community content feedback on games they evaluated (RULE-06).'
+                    : 'Evaluators cannot submit community ratings on games they evaluated (RULE-06).',
             ];
         }
 
